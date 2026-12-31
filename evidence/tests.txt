@@ -1,0 +1,811 @@
+# 糖霜星盘 · 三消解谜 —— 测试实录（本机实跑，Node v22.23.4 / Windows 11 / Git Bash）
+# 生成方式：在项目根目录依次运行 node check.cjs、node verify.cjs、node evidence/ui-test.cjs
+# 时间：2026-12-31
+
+========================================================================
+$ node check.cjs
+========================================================================
+
+[A. 源码洁净度（无随机源、无时钟、无外链、无第三方）]
+  ok  core.js 不含 Math.random(
+  ok  core.js 不读取系统时钟
+  ok  core.js 不发起网络请求、不 require 任何模块
+  ok  data.js 不含 Math.random(
+  ok  index.html 不含 Math.random(
+  ok  index.html 无网络请求、无外链样式 / 字体
+  ok  index.html 里仅有的 http 字样是 SVG 命名空间（1 处），没有任何资源外链
+  ok  standalone.html 不含 Math.random(
+  ok  standalone.html 没有外部 script 引用
+  ok  standalone.html 已内联 core.js（CandyCore）、data.js（CANDY_DATA）与界面脚本
+  ok  index.html 不把系统时钟用于任何逻辑判断
+
+[B. 确定性随机 createRng（mulberry32）与盘面校验和]
+  ok  createRng(2026) 首个输出等于参考值 0.45540769933722913
+  ok  同种子 2026 的随机流前 32 项逐项相同
+  ok  种子 2027 的随机流与 2026 不同
+  ok  next() 输出全部落在 [0, 1)
+  ok  int(6) 连续 500 次都落在 0..5 的整数
+  ok  int(6) 连续 500 次覆盖全部 6 种取值
+  ok  clone() 复制当前状态而非回到起点
+  ok  同种子推进 3 步后的内部状态相同
+  ok  clone() 之后的随机流与原流继续逐项相同，且互不影响
+  ok  B.H3 盘面校验和 = 0xc81a60b0
+  ok  B.LATIN 盘面校验和 = 0xc94c11bb
+  ok  第 2 关死局盘面校验和 = 0x68556e31
+  ok  hex32(0) = 0x00000000
+  ok  hex32(0xffffffff) = 0xffffffff
+  ok  同一盘面两次求校验和结果一致
+  ok  改动任意一格，校验和随之改变
+  ok  areAdjacent：左右 / 上下相邻为真（与顺序无关）
+  ok  areAdjacent：隔一格、斜对角、同一格、越界均为假（7 与 8 跨行不算相邻）
+
+[C. newBoard(seed)：8×8、无现成三连、固定种子可复现]
+  ok  种子 1072：64 格全部是 0..5 的整数
+  ok  种子 1072：初始盘面没有任何三连（清除集合为空）
+  ok  种子 1072：一次填盘即得到合法盘面（retries = 0）
+  ok  种子 1072：初始盘面至少有一个合法步（实测 23 个）
+  ok  种子 1072：返回的 rng 已推进到填盘结束之后（可直接续用同一条随机流）
+  ok  种子 1072：初始盘面校验和 = 0x198e8d5b
+  ok  种子 1072：两次 newBoard 得到逐格相同的盘面
+  ok  种子 1072：两次 newBoard 结束后的 rng 状态相同
+  ok  种子 1365：64 格全部是 0..5 的整数
+  ok  种子 1365：初始盘面没有任何三连（清除集合为空）
+  ok  种子 1365：一次填盘即得到合法盘面（retries = 0）
+  ok  种子 1365：初始盘面至少有一个合法步（实测 6 个）
+  ok  种子 1365：返回的 rng 已推进到填盘结束之后（可直接续用同一条随机流）
+  ok  种子 1365：初始盘面校验和 = 0x33aa2cb8
+  ok  种子 1365：两次 newBoard 得到逐格相同的盘面
+  ok  种子 1365：两次 newBoard 结束后的 rng 状态相同
+  ok  种子 1046：64 格全部是 0..5 的整数
+  ok  种子 1046：初始盘面没有任何三连（清除集合为空）
+  ok  种子 1046：一次填盘即得到合法盘面（retries = 0）
+  ok  种子 1046：初始盘面至少有一个合法步（实测 19 个）
+  ok  种子 1046：返回的 rng 已推进到填盘结束之后（可直接续用同一条随机流）
+  ok  种子 1046：初始盘面校验和 = 0x1e8d9972
+  ok  种子 1046：两次 newBoard 得到逐格相同的盘面
+  ok  种子 1046：两次 newBoard 结束后的 rng 状态相同
+  ok  种子 1072 与 1365 的初始盘面不同
+  ok  种子 1072 与相邻种子 1073 的盘面校验和不同
+  ok  批量验证：种子 1..300 的初始盘面全部没有现成三连
+  ok  批量验证：种子 1..300 的初始盘面全部至少有一个合法步
+  ok  批量验证：种子 1..200 的盘面首行前三格从不三连（重抽规则生效）
+  ok  createLevelState 关卡下标越界（3）时抛错
+  ok  createLevelState 关卡下标为负（-1）时抛错
+
+[D. findMatches：三连 / 四连延展 / 五连横贯 / 重叠合并（手工盘面）]
+  ok  LATIN 底盘：0 个连段、清除集合为空
+  ok  LATIN 底盘：0 个合法步
+  ok  LATIN 底盘：hint 返回 null
+  ok  H3：恰好 1 个连段
+  ok  H3：横向、糖 5、长 3、档位 three、起点 (4,1)
+  ok  H3：连段格子 = 33,34,35
+  ok  H3：三连没有奖励格
+  ok  H3：matched = cleared = 33,34,35
+  ok  V3：恰好 1 个连段
+  ok  V3：纵向、糖 1、长 3、起点 (2,5)
+  ok  V3：连段格子 = 21,29,37
+  ok  H4_MID：恰好 1 个连段
+  ok  H4_MID：横向、糖 3、长 4、档位 four、起点 (6,2)
+  ok  H4_MID：连段自身 4 格 = 50..53
+  ok  H4_MID：四连延展的两格 = 49（左端）与 54（右端）
+  ok  H4_MID：清除集合 = 6 格（4 + 2 延展）
+  ok  H4_MID：matched 只含连段自身 4 格，extras = 2 个奖励格
+  ok  H4_LEFT：起点 (2,0) 的四连
+  ok  H4_LEFT：贴左边界时只有右端 1 个奖励格（20）
+  ok  H4_LEFT：清除 5 格（4 + 1）
+  ok  V4_TOP：起点 (0,3) 的纵向四连
+  ok  V4_TOP：贴上边界时只有下端 1 个奖励格（35）
+  ok  V4_TOP：清除 5 格
+  ok  V4_MID：起点 (2,2) 的纵向四连
+  ok  V4_MID：连段自身 = 18,26,34,42
+  ok  V4_MID：上下两端各延展 1 格 = 10 与 50
+  ok  V4_MID：清除 6 格（升序）
+  ok  H5：恰好 1 个连段
+  ok  H5：横向、糖 0、长 5、档位 five、起点 (1,1)
+  ok  H5：连段自身 5 格 = 9..13
+  ok  H5：横贯整行的其余 3 格 = 8,14,15
+  ok  H5：清除第 1 行整行 8 格（8..15）
+  ok  H5：清除的 8 格全部位于同一行
+  ok  V6：恰好 1 个连段
+  ok  V6：纵向、糖 2、长 6 → 档位 five（长 6 仍按五连档）
+  ok  V6：连段自身 6 格 = 14,22,30,38,46,54
+  ok  V6：整列的其余 2 格 = 6（第 0 行）与 62（第 7 行）
+  ok  V6：清除第 6 列整列 8 格
+  ok  V6：清除的 8 格全部位于同一列
+  ok  LSHAPE：识别出 2 个连段（横向 + 纵向）
+  ok  LSHAPE：先横（3,2 起）后纵（3,3 起），均为三连
+  ok  LSHAPE：共享格 27 只计一次 → matched 5 格
+  ok  LSHAPE：cleared 与 matched 相同（都无奖励格）
+  ok  TSHAPE：识别出 2 个连段
+  ok  TSHAPE：横三连 (2,1 起) 与竖三连 (2,2 起)
+  ok  TSHAPE：共享格 18 只计一次 → matched 5 格
+  ok  CROSS8：识别出 2 个连段
+  ok  CROSS8：横八连 (3,0 起) 与竖八连 (0,4 起)，档位均为 five
+  ok  CROSS8：matched = 行 ∪ 列 = 8 + 8 − 1 = 15 格（交点 28 只计一次）
+  ok  CROSS8：两段都已横贯整线，没有额外奖励格
+  ok  CROSS8：cleared 共 15 格
+  ok  TWO_RUNS：识别出 2 个连段
+  ok  TWO_RUNS：横三连（糖 3）在前、竖三连（糖 5）在后
+  ok  TWO_RUNS：两段并集按升序 = 8,9,10,46,54,62
+  ok  H4_MERGE：识别出 2 个连段（横向四连 + 纵向三连）
+  ok  H4_MERGE：横向四连（糖 1）与纵向三连（糖 5）
+  ok  H4_MERGE：四连奖励格 = 33 与 38
+  ok  H4_MERGE：matched = 两段自身格子并集（38 同时是奖励格与竖连段格子）
+  ok  H4_MERGE：extras 只含不属于任何连段自身的 33（38 已是竖三连的格子）
+  ok  H4_MERGE：cleared = 8 格（4+2 + 3 − 1 重复）
+  ok  findMatches 是纯函数：调用后盘面逐格不变
+
+[E. swap：相邻 + 换出三连才合法，否则原样「换回」]
+  ok  SWAP_A 初始盘面没有现成连段
+  ok  SWAP_A：swap(1, 9) 合法（第 0 行三格同糖）
+  ok  SWAP_A：交换后格 1 = 0（原格 9 的糖）
+  ok  SWAP_A：交换后格 9 = 1（原格 1 的糖）
+  ok  SWAP_A：交换后新连段 = 第 0 行 0,1,2（包含格 1）
+  ok  SWAP_A：合法交换不携带 reason
+  ok  SWAP_A：swap(9, 1) 反序调用同样合法（新三连包含参数 b = 1）
+  ok  SWAP_A：swap(0, 1) 换不出三连 → 不合法
+  ok  SWAP_A：不合法原因 = no-match
+  ok  SWAP_A：不合法交换后盘面逐格不变（已换回）
+  ok  H3：盘面别处已有三连，但 swap(0, 1) 与它无关 → 仍判不合法
+  ok  H3：原因 = no-match（合法性只认包含被交换两格的连段）
+  ok  H3：不合法交换后盘面不变
+  ok  H3：swap(33, 34) 两格同为糖 5 → 不合法（即使它们已在连段里）
+  ok  H3：原因 = same-piece
+  ok  H3：同种糖交换后盘面不变
+  ok  不相邻（隔一格 / 斜对角 / 跨行首尾 / 同一格）→ reason 均为 not-adjacent
+  ok  越界 / 非整数格子编号 → reason 均为 out-of-range
+  ok  上述 8 次非法交换后盘面逐格不变
+  ok  isLegalSwap(SWAP_A, 1, 9) = true
+  ok  isLegalSwap(SWAP_A, 0, 1) = false
+  ok  isLegalSwap：同种糖（此处盘面两格同为 0? 以盘面实际为准）判 false
+  ok  isLegalSwap：不相邻判 false
+  ok  isLegalSwap 不修改盘面
+
+[F. 计分：连锁倍率与「.5 向上取整」]
+  ok  连锁 0 / 1 的倍率 = 1/1
+  ok  连锁 2 的倍率 = 3/2（×1.5）
+  ok  连锁 3 的倍率 = 2/1（×2）
+  ok  连锁 4 / 5 / 9 的倍率都是 5/2（×2.5）
+  ok  roundHalfUp(1, 2) = 1
+  ok  roundHalfUp(3, 2) = 2
+  ok  roundHalfUp(5, 2) = 3
+  ok  roundHalfUp(4, 2) = 2
+  ok  roundHalfUp(1, 3) = 0
+  ok  roundHalfUp(2, 3) = 1
+  ok  roundHalfUp(7, 10) = 1
+  ok  roundHalfUp(10, 4) = 3
+  ok  roundHalfUp(15, 10) = 2
+  ok  roundHalfUp(25, 2) = 13
+  ok  roundHalfUp(0, 3) = 0
+  ok  roundHalfUp(9, 10) = 1
+  ok  roundHalfUp(11, 10) = 1
+  ok  roundHalfUp(10, 4)：2.5 → 3（.5 向上，不是银行家舍入的 2）
+  ok  gainFor：清 3 格 × 连锁 1..5 → 30 / 45 / 60 / 75 / 75
+  ok  gainFor：清 4 格 × 连锁 1..5 → 40 / 60 / 80 / 100 / 100
+  ok  gainFor：清 5 格 × 连锁 1..5 → 50 / 75 / 100 / 125 / 125
+  ok  gainFor：清 6 格 × 连锁 1..5 → 60 / 90 / 120 / 150 / 150
+  ok  gainFor：清 8 格 × 连锁 1..5 → 80 / 120 / 160 / 200 / 200
+  ok  gainFor：清 15 格 × 连锁 1..5 → 150 / 225 / 300 / 375 / 375
+  ok  gainFor：清 0 格得 0 分
+  ok  gainFor：清 7 格 × 连锁 2（×1.5）= 105（非整数倍也取整正确）
+  ok  gainFor：清 1 格 × 连锁 2 = 15
+  ok  gainFor：清 1 格 × 连锁 4（×2.5）= 25
+  ok  gainFor 在 n = 0..64 × 连锁 1..8 共 520 组输入上全部为整数，且与 floor((2·10·n·num + den) / (2·den)) 逐项一致
+  ok  同格数下倍率严格递增：×1 < ×1.5 < ×2 < ×2.5
+  ok  连锁 4 与连锁 7 的倍率相同（第 4 段起一律 ×2.5）
+
+[G. resolve：消除 → 下落 → 补位 → 连锁（手工盘面 + 指定随机流种子）]
+  ok  无连段盘面：resolve 返回 0 段连锁、0 分、0 格
+  ok  无连段盘面：棋盘逐格不变
+  ok  无连段盘面：rng 状态不被推进
+  ok  无连段盘面：返回值 board 即原盘
+  ok  H3@seed1：连锁 1 段
+  ok  H3@seed1：steps 长度 1
+  ok  H3@seed1：得分 30
+  ok  H3@seed1：清除 33,34,35
+  ok  H3@seed1：按糖种计数 = 糖 5 共 3 颗
+  ok  H3@seed1：totalGain = 30
+  ok  H3@seed1：clearedTotal = 3
+  ok  H3@seed1：终盘校验和 = 0xdf85989b
+  ok  H3@seed1：传入的 board 被原地更新为终盘
+  ok  H3@seed1：3 颗新糖按「列 1 → 列 2 → 列 3」顺序落在 (0,1)=3、(0,2)=0、(0,3)=3
+  ok  H3@seed1：补 3 颗糖恰好消耗 3 次 rng.next()
+  ok  H3@seed1：终盘没有任何现成连段
+  ok  H3@seed7：连锁 2 段
+  ok  H3@seed7：各段得分 30、45（第二段 ×1.5）
+  ok  H3@seed7：第一段清 33,34,35；新糖在顶行凑成 0,1,2 的横向三连
+  ok  H3@seed7：第二段清掉 3 颗糖 0
+  ok  H3@seed7：整步累计按糖种 = [3,0,0,0,0,3]
+  ok  H3@seed7：totalGain = 75
+  ok  H3@seed7：终盘校验和 = 0x353287e7
+  ok  H3@seed7：第二段倍率记为 3/2
+  ok  H3@seed23：连锁 3 段
+  ok  H3@seed23：各段得分 30、45、60（×1、×1.5、×2）
+  ok  H3@seed23：三段依次清 33,34,35 → 0,1,2 → 0,1,2
+  ok  H3@seed23：三段分别清 3 颗糖 5、3 颗糖 0、3 颗糖 1
+  ok  H3@seed23：三段连段依次为 h3@(4,1)、h3@(0,0)、h3@(0,0)
+  ok  H3@seed23：逐段补位记录（位置 + 糖种）与手算一致
+  ok  H3@seed23：整步累计按糖种 = [3,3,0,0,0,3]
+  ok  H3@seed23：totalGain = 135，clearedTotal = 9
+  ok  H3@seed23：resolve 后 rng 内部状态 = 3599190452（9 颗新糖 = 9 次取数）
+  ok  H3@seed23：终盘校验和 = 0xc2cbb3b4
+  ok  H3@seed23：终盘逐格等于手算结果
+  ok  H3@seed23：终盘稳定（无连段）
+  ok  H3@seed23 第一段：afterClear 恰好在 33,34,35 三格为 -1，其余 61 格与 beforeClear 相同
+  ok  H3@seed23 第一段：afterFall 64 格全部有糖（无 -1 残留）
+  ok  H3@seed23 第一段：列 3 只清掉第 4 行的 1 格 → 原第 0–3 行（3,4,5,0）整体下移 1 格到第 1–4 行（格 11/19/27/35 依次 = 3/4/5/0），新糖 3 落在 (0,3)
+  ok  H3@seed23 第一段：逐列核对「幸存糖保持上下顺序并沉到底部，新糖从最低空位向上依次填入」
+  ok  H3@seed449：连锁 4 段
+  ok  H3@seed449：各段得分 30、45、60、75（第 4 段 ×2.5）
+  ok  H3@seed449：每段的 chain 序号 = 1,2,3,4
+  ok  H3@seed449：totalGain = 210
+  ok  H3@seed449：resolve 后 rng 内部状态 = 503953725
+  ok  H3@seed449：终盘校验和 = 0xc0888662
+  ok  H3@seed449：第 4 段倍率记为 5/2
+  ok  H4_MID@seed82：连锁 3 段
+  ok  H4_MID@seed82：三段依次清除 6、3、3 格
+  ok  H4_MID@seed82：第一段连段自身只有 4 格（另 2 格是延展奖励）
+  ok  H4_MID@seed82：各段得分 60（6 格×10）、45（×1.5）、60（×2）
+  ok  H4_MID@seed82：第一段清 49..54 共 6 格
+  ok  H4_MID@seed82：第二段清顶行 3,4,5
+  ok  H4_MID@seed82：第三段清顶行 4,5,6
+  ok  H4_MID@seed82：累计按糖种计数 = [1,1,3,7,0,0]（奖励格 49=糖1、54=糖0 按各自糖种计）
+  ok  H4_MID@seed82：totalGain = 165，clearedTotal = 12
+  ok  H4_MID@seed82：终盘校验和 = 0x5e79532c
+  ok  H4_MERGE@seed113：连锁 3 段
+  ok  H4_MERGE@seed113：各段得分 80（8 格）、45、160（第 3 段 6 连横贯整行 8 格 ×2）
+  ok  H4_MERGE@seed113：第一段清 8 格（横四连 + 延展 + 竖三连）
+  ok  H4_MERGE@seed113：第三段是长 6 的横连段（档位 five）→ 清空整行 8 格
+  ok  H4_MERGE@seed113：第三段清第 0 行整行 0..7
+  ok  H4_MERGE@seed113：totalGain = 285，clearedTotal = 19
+  ok  H4_MERGE@seed113：终盘校验和 = 0xceb48081
+  ok  CROSS8@seed11：连锁 3 段
+  ok  CROSS8@seed11：三段依次清除 15、5、5 格
+  ok  CROSS8@seed11：三段得分 150、75（5 格×1.5）、100（5 格×2）
+  ok  CROSS8@seed11：第二段是一个贴左边界的横向四连（4 格 + 右端 1 格 = 5 格）
+  ok  CROSS8@seed11：累计按糖种 = [0,0,20,4,0,1]
+  ok  CROSS8@seed11：totalGain = 325，clearedTotal = 25
+  ok  CROSS8@seed11：终盘校验和 = 0x6571bf03
+  ok  LSHAPE@seed8：连锁 4 段
+  ok  LSHAPE@seed8：各段得分 50（L 形 5 格）、45、60、75
+  ok  LSHAPE@seed8：totalGain = 230，clearedTotal = 14
+  ok  LSHAPE@seed8：起手 L 形共享格只清一次 → 5 格
+  ok  LSHAPE@seed8：终盘校验和 = 0xdc984a97
+  ok  resolve(H3, 23) 两次调用：steps 全部字段逐项相同（含 beforeClear / afterClear / afterFall / newPieces）
+  ok  resolve(H3, 23) 两次调用：终盘逐格相同
+  ok  resolve(H3, 23) 两次调用：结束后的 rng 状态相同
+  ok  resolve(H3, 24)：第一步消除集合与种子 23 相同（第一步只由盘面决定）
+  ok  resolve(H3, 24)：终盘校验和与种子 23 不同（补位由种子决定）
+  ok  resolve(H3, 24)：至少完成第一段
+
+[H. 合法步枚举、提示与死局洗牌 reshuffle]
+  ok  SWAP_A：至少 1 个合法步
+  ok  hint(SWAP_A) 等于枚举结果的第一步
+  ok  findLegalMoves 严格按「a 升序；同一 a 先右邻 (b=a+1) 后下邻 (b=a+8)」排列（1 步）
+  ok  findLegalMoves 返回的每一步都通过 isLegalSwap
+  ok  findLegalMoves 返回的每一步两格都相邻
+  ok  第 1 关初始盘面：hint = {"a":2,"b":10}
+  ok  第 1 关初始盘面：合法步总数 = 23
+  ok  第 1 关：hint 给出的是真正合法的交换
+  ok  第 1 关：最佳步 {"a":50,"b":58} 的即时得分 = 375
+  ok  第 1 关：最佳步的即时得分确实是全部合法步中的最大值（23 步逐一试算）
+  ok  第 1 关：hint 那一步的即时得分 = 30（提示只保证「能消三连」，不保证最优）
+  ok  第 2 关初始盘面：hint = {"a":5,"b":13}
+  ok  第 2 关初始盘面：合法步总数 = 6
+  ok  第 2 关：hint 给出的是真正合法的交换
+  ok  第 2 关：最佳步 {"a":51,"b":52} 的即时得分 = 75
+  ok  第 2 关：最佳步的即时得分确实是全部合法步中的最大值（6 步逐一试算）
+  ok  第 2 关：hint 那一步的即时得分 = 30（提示只保证「能消三连」，不保证最优）
+  ok  第 3 关初始盘面：hint = {"a":1,"b":2}
+  ok  第 3 关初始盘面：合法步总数 = 19
+  ok  第 3 关：hint 给出的是真正合法的交换
+  ok  第 3 关：最佳步 {"a":16,"b":17} 的即时得分 = 80
+  ok  第 3 关：最佳步的即时得分确实是全部合法步中的最大值（19 步逐一试算）
+  ok  第 3 关：hint 那一步的即时得分 = 30（提示只保证「能消三连」，不保证最优）
+  ok  previewGain(第 1 关初始盘, 50↔58) = 375 分
+  ok  previewGain 同时给出连锁段数（3 段）
+  ok  previewGain 不修改传入盘面
+  ok  previewGain 不推进传入的 rng
+  ok  previewGain 对不相邻的两格返回 ok:false
+  ok  DEADLOCK_L2：无连段、0 合法步、hint 为 null
+  ok  reshuffle 不修改传入的盘面
+  ok  reshuffle(DEADLOCK_L2, 33041)：第 7 次尝试成功（ok / shuffled / attempts / seed）
+  ok  reshuffle(DEADLOCK_L2, 33041)：洗后盘面校验和 = 0xe52efdf9
+  ok  洗后盘面与原盘「多重集」完全相同（64 格糖种排序后逐项相等）
+  ok  洗后盘面没有现成三连
+  ok  洗后盘面有 14 个合法步（≥ 1）
+  ok  洗后盘面的 hint 是合法交换
+  ok  同种子 33041 再洗一次：得到逐格相同的盘面
+  ok  换种子 33042：洗出的盘面不同
+  ok  种子 1..40 各洗一次：全部成功、都无现成三连、都有合法步、多重集守恒
+  ok  种子 1..40 的尝试次数最大值 = 23（≤ 40，远小于上限 500）
+  ok  对已有合法步的盘面调用 reshuffle：shuffled = false、attempts = 0
+  ok  对已有合法步的盘面：返回原盘副本
+  ok  LATIN 底盘（死局）用种子 2026 洗牌后：无现成三连且至少 1 个合法步
+  ok  退化盘面（64 格全为糖 3）：无合法步、hint 为 null（同种糖交换不算合法步）
+  ok  退化盘面 reshuffle：尝试 500 次后如实返回 ok:false（不谎称成功）
+  ok  退化盘面 reshuffle 失败时返回原盘副本
+
+[I. 关卡状态机：createLevelState / isWin / isLose / ratingFor / applyMove]
+  ok  第 1 关状态：下标 0、id 1、名称「霜降初试」、种子 1072
+  ok  第 1 关初始：0 分、20 步、进行中、0 星
+  ok  第 1 关初始：目标 1200、无收集目标、星评门槛 [1200,1500,1800]
+  ok  第 1 关初始：六种糖的收集计数均为 0
+  ok  第 1 关初始盘面校验和 = 0x198e8d5b
+  ok  第 1 关状态里的 board 与 initialHash 对应同一盘面
+  ok  第 1 关初始盘面没有现成三连
+  ok  第 2 关初始：种子 1365、18 步、目标 1800、收集目标 = 蜜橘糖（糖 1）12 颗
+  ok  第 2 关状态的 collect 是副本（不与 data.js 共享引用）
+  ok  第 3 关初始：种子 1046、16 步、目标 2000、无收集目标、星评门槛 [2000,2500,3000]
+  ok  第 3 关初始盘面校验和 = 0x1e8d9972
+  ok  第 1 关：1199 分 + 步数用尽 → 未达标、判负、0 星
+  ok  第 1 关：恰好 1200 分 → 达标（不判负）、1 星
+  ok  第 1 关：1200 分且还有 5 步 → 已达标但不判负，星评 1 星
+  ok  第 1 关：1499 分 → 1 星（距 2★ 差 1 分）
+  ok  第 1 关：恰好 1500 分 → 2 星
+  ok  第 1 关：1799 分 → 2 星
+  ok  第 1 关：恰好 1800 分 → 3 星
+  ok  第 1 关：9999 分 → 仍是 3 星（封顶）
+  ok  第 1 关：1100 分且还有 3 步 → 未达标、未判负、0 星
+  ok  第 2 关：1800 分但蜜橘糖只清 11 颗 → 未达标、0 星
+  ok  第 2 关：1800 分 + 蜜橘糖 12 颗 → 达标、1 星
+  ok  第 2 关：其他糖种清得再多也不算数；2600 分 → 2 星（3★ 门槛 2700）
+  ok  第 2 关：2600 分但蜜橘糖被改成 5 颗 → 未达标（两个条件缺一不可）
+  ok  第 2 关：步数用尽且收集未达标 → 判负
+  ok  applyMove(2, 5)：不相邻 → ok:false / not-adjacent
+  ok  applyMove(0, 1)：两格同为糖 0 → ok:false / same-piece
+  ok  第 1 关初始盘面存在「相邻、不同糖、换不出三连」的格子对（用于验证换回）
+  ok  applyMove(1, 2)：相邻但换不出三连 → ok:false / no-match
+  ok  三次非法操作后：分数 / 步数 / 状态全部保持初始值
+  ok  两次非法操作后：盘面逐格不变（换回）
+  ok  两次非法操作后：rng 状态不变
+  ok  applyMove(2, 10)：提示步合法
+  ok  applyMove 返回值带回本次交换的格子编号
+  ok  返回值 steps 长度 = 连锁段数
+  ok  本次得分 = 各段得分之和（30 = 30）
+  ok  本次清除格数 = 各段清除格数之和（3）
+  ok  落子后：分数 = totalGain、movesLeft 20→19、movesUsed = 1、lastGain 同步
+  ok  state.chainMax 记录本步的连锁段数（1 段）
+  ok  clearedByType 六项之和 = 本次清除总格数
+  ok  返回值 clearedByType = 各段 clearedByType 之和
+  ok  state.collected 六项累计之和 = 本次 clearedTotal
+  ok  落子后 rng 已推进（补位消耗）
+  ok  落子结算后盘面稳定（无现成三连）
+  ok  落子结算后（必要时洗牌）盘面至少还有 1 个合法步
+  ok  还有 19 步 → 状态仍为 playing
+  ok  第 2 关 max 棋手第 4 步选择 {"a":14,"b":22}
+  ok  第 4 步得分 75、连锁 2 段
+  ok  第 4 步结算后盘面死局 → 洗牌：种子 33041（= (1365 + 4 × 7919) mod 2³²）、第 7 次尝试成功
+  ok  第 4 步后：reshuffles = 1、movesLeft = 14、score = 300
+  ok  洗牌后 state.board 校验和 = 0xe52efdf9（= 独立调用 reshuffle 的结果）
+  ok  洗牌后合法步数 = 14
+  ok  第 1 关 min 棋手：20 步打完 690 分 → lost、0 星
+  ok  失败终局：isWin = false、isLose = true
+  ok  对已结束的关卡再落子 → ok:false / not-playing
+  ok  not-playing 的落子不改变任何计数
+  ok  第 1 关 max 棋手：2605 分 → won、3 星
+  ok  通关终局：isWin = true、isLose = false（即使 movesLeft = 0）
+  ok  通关后对局锁定：再落子返回 not-playing
+  ok  第 2 关 first 棋手：675 分、蜜橘糖 6 颗 → 两项都没达标 → lost
+  ok  第 2 关 first 棋手：蜜橘糖只清到 6 颗（< 12）
+
+[J. 三关参照对局：4 种确定性棋手 × 3 关 = 12 局，与 data.js verified 逐项对账]
+  ok  第 1 关 max：autoPlay 回显策略名
+  ok  第 1 关 max：恰好打满 20 步
+  ok  第 1 关 max：逐步 log 长度 = 20
+  ok  第 1 关 max：结束时剩余步数 = 0
+  ok  第 1 关 max：总分 2605 = data.verified
+  ok  第 1 关 max：结果 won = data.verified
+  ok  第 1 关 max：星评 3★ = data.verified
+  ok  第 1 关 max：最高连锁 4 段 = data.verified
+  ok  第 1 关 max：死局洗牌次数 0 = data.verified
+  ok  第 1 关 max：六种糖收集计数 = [26,31,22,38,34,34] = data.verified
+  ok  第 1 关 max：逐步得分之和 = 总分（2605）
+  ok  第 1 关 first：autoPlay 回显策略名
+  ok  第 1 关 first：恰好打满 20 步
+  ok  第 1 关 first：逐步 log 长度 = 20
+  ok  第 1 关 first：结束时剩余步数 = 0
+  ok  第 1 关 first：总分 1200 = data.verified
+  ok  第 1 关 first：结果 won = data.verified
+  ok  第 1 关 first：星评 1★ = data.verified
+  ok  第 1 关 first：最高连锁 4 段 = data.verified
+  ok  第 1 关 first：死局洗牌次数 0 = data.verified
+  ok  第 1 关 first：六种糖收集计数 = [12,12,13,19,18,19] = data.verified
+  ok  第 1 关 first：逐步得分之和 = 总分（1200）
+  ok  第 1 关 last：autoPlay 回显策略名
+  ok  第 1 关 last：恰好打满 20 步
+  ok  第 1 关 last：逐步 log 长度 = 20
+  ok  第 1 关 last：结束时剩余步数 = 0
+  ok  第 1 关 last：总分 2065 = data.verified
+  ok  第 1 关 last：结果 won = data.verified
+  ok  第 1 关 last：星评 3★ = data.verified
+  ok  第 1 关 last：最高连锁 7 段 = data.verified
+  ok  第 1 关 last：死局洗牌次数 0 = data.verified
+  ok  第 1 关 last：六种糖收集计数 = [21,23,21,24,21,27] = data.verified
+  ok  第 1 关 last：逐步得分之和 = 总分（2065）
+  ok  第 1 关 min：autoPlay 回显策略名
+  ok  第 1 关 min：恰好打满 20 步
+  ok  第 1 关 min：逐步 log 长度 = 20
+  ok  第 1 关 min：结束时剩余步数 = 0
+  ok  第 1 关 min：总分 690 = data.verified
+  ok  第 1 关 min：结果 lost = data.verified
+  ok  第 1 关 min：星评 0★ = data.verified
+  ok  第 1 关 min：最高连锁 2 段 = data.verified
+  ok  第 1 关 min：死局洗牌次数 0 = data.verified
+  ok  第 1 关 min：六种糖收集计数 = [9,12,9,12,15,9] = data.verified
+  ok  第 1 关 min：逐步得分之和 = 总分（690）
+  ok  第 1 关：max 棋手重跑一次，逐步 log 逐项相同
+  ok  第 1 关：参照棋手得分 2605 > 跟提示棋手 1200 > 最差棋手 690
+  ok  第 1 关：只会照提示走（first）恰好 1200 分压线过关 → 1 星（入门关允许跟提示过关）
+  ok  第 2 关 max：autoPlay 回显策略名
+  ok  第 2 关 max：恰好打满 18 步
+  ok  第 2 关 max：逐步 log 长度 = 18
+  ok  第 2 关 max：结束时剩余步数 = 0
+  ok  第 2 关 max：总分 2670 = data.verified
+  ok  第 2 关 max：结果 won = data.verified
+  ok  第 2 关 max：星评 2★ = data.verified
+  ok  第 2 关 max：最高连锁 5 段 = data.verified
+  ok  第 2 关 max：死局洗牌次数 1 = data.verified
+  ok  第 2 关 max：六种糖收集计数 = [21,26,27,39,31,33] = data.verified
+  ok  第 2 关 max：逐步得分之和 = 总分（2670）
+  ok  第 2 关 first：autoPlay 回显策略名
+  ok  第 2 关 first：恰好打满 18 步
+  ok  第 2 关 first：逐步 log 长度 = 18
+  ok  第 2 关 first：结束时剩余步数 = 0
+  ok  第 2 关 first：总分 675 = data.verified
+  ok  第 2 关 first：结果 lost = data.verified
+  ok  第 2 关 first：星评 0★ = data.verified
+  ok  第 2 关 first：最高连锁 2 段 = data.verified
+  ok  第 2 关 first：死局洗牌次数 0 = data.verified
+  ok  第 2 关 first：六种糖收集计数 = [6,6,9,9,18,15] = data.verified
+  ok  第 2 关 first：逐步得分之和 = 总分（675）
+  ok  第 2 关 last：autoPlay 回显策略名
+  ok  第 2 关 last：恰好打满 18 步
+  ok  第 2 关 last：逐步 log 长度 = 18
+  ok  第 2 关 last：结束时剩余步数 = 0
+  ok  第 2 关 last：总分 975 = data.verified
+  ok  第 2 关 last：结果 lost = data.verified
+  ok  第 2 关 last：星评 0★ = data.verified
+  ok  第 2 关 last：最高连锁 3 段 = data.verified
+  ok  第 2 关 last：死局洗牌次数 0 = data.verified
+  ok  第 2 关 last：六种糖收集计数 = [15,15,12,16,14,10] = data.verified
+  ok  第 2 关 last：逐步得分之和 = 总分（975）
+  ok  第 2 关 min：autoPlay 回显策略名
+  ok  第 2 关 min：恰好打满 18 步
+  ok  第 2 关 min：逐步 log 长度 = 18
+  ok  第 2 关 min：结束时剩余步数 = 0
+  ok  第 2 关 min：总分 585 = data.verified
+  ok  第 2 关 min：结果 lost = data.verified
+  ok  第 2 关 min：星评 0★ = data.verified
+  ok  第 2 关 min：最高连锁 2 段 = data.verified
+  ok  第 2 关 min：死局洗牌次数 0 = data.verified
+  ok  第 2 关 min：六种糖收集计数 = [6,9,9,9,12,12] = data.verified
+  ok  第 2 关 min：逐步得分之和 = 总分（585）
+  ok  第 2 关：max 棋手重跑一次，逐步 log 逐项相同
+  ok  第 2 关：参照棋手得分 2670 > 跟提示棋手 675 > 最差棋手 585
+  ok  第 2 关：只会照提示走（first）拿不到目标分 1800（实际 675）→ 必须自己判断高收益步
+  ok  第 3 关 max：autoPlay 回显策略名
+  ok  第 3 关 max：恰好打满 16 步
+  ok  第 3 关 max：逐步 log 长度 = 16
+  ok  第 3 关 max：结束时剩余步数 = 0
+  ok  第 3 关 max：总分 2500 = data.verified
+  ok  第 3 关 max：结果 won = data.verified
+  ok  第 3 关 max：星评 2★ = data.verified
+  ok  第 3 关 max：最高连锁 5 段 = data.verified
+  ok  第 3 关 max：死局洗牌次数 0 = data.verified
+  ok  第 3 关 max：六种糖收集计数 = [19,31,19,34,29,26] = data.verified
+  ok  第 3 关 max：逐步得分之和 = 总分（2500）
+  ok  第 3 关 first：autoPlay 回显策略名
+  ok  第 3 关 first：恰好打满 16 步
+  ok  第 3 关 first：逐步 log 长度 = 16
+  ok  第 3 关 first：结束时剩余步数 = 0
+  ok  第 3 关 first：总分 1365 = data.verified
+  ok  第 3 关 first：结果 lost = data.verified
+  ok  第 3 关 first：星评 0★ = data.verified
+  ok  第 3 关 first：最高连锁 4 段 = data.verified
+  ok  第 3 关 first：死局洗牌次数 0 = data.verified
+  ok  第 3 关 first：六种糖收集计数 = [16,19,9,25,14,13] = data.verified
+  ok  第 3 关 first：逐步得分之和 = 总分（1365）
+  ok  第 3 关 last：autoPlay 回显策略名
+  ok  第 3 关 last：恰好打满 16 步
+  ok  第 3 关 last：逐步 log 长度 = 16
+  ok  第 3 关 last：结束时剩余步数 = 0
+  ok  第 3 关 last：总分 1480 = data.verified
+  ok  第 3 关 last：结果 lost = data.verified
+  ok  第 3 关 last：星评 0★ = data.verified
+  ok  第 3 关 last：最高连锁 4 段 = data.verified
+  ok  第 3 关 last：死局洗牌次数 0 = data.verified
+  ok  第 3 关 last：六种糖收集计数 = [18,22,13,20,16,14] = data.verified
+  ok  第 3 关 last：逐步得分之和 = 总分（1480）
+  ok  第 3 关 min：autoPlay 回显策略名
+  ok  第 3 关 min：恰好打满 16 步
+  ok  第 3 关 min：逐步 log 长度 = 16
+  ok  第 3 关 min：结束时剩余步数 = 0
+  ok  第 3 关 min：总分 555 = data.verified
+  ok  第 3 关 min：结果 lost = data.verified
+  ok  第 3 关 min：星评 0★ = data.verified
+  ok  第 3 关 min：最高连锁 2 段 = data.verified
+  ok  第 3 关 min：死局洗牌次数 0 = data.verified
+  ok  第 3 关 min：六种糖收集计数 = [6,15,3,14,9,6] = data.verified
+  ok  第 3 关 min：逐步得分之和 = 总分（555）
+  ok  第 3 关：max 棋手重跑一次，逐步 log 逐项相同
+  ok  第 3 关：参照棋手得分 2500 > 跟提示棋手 1365 > 最差棋手 555
+  ok  第 3 关：只会照提示走（first）拿不到目标分 2000（实际 1365）→ 必须自己判断高收益步
+  ok  第 1 关 first 棋手恰好 1200 分压线通关：得分 === 目标分 === 1★ 门槛 → 1 星
+  ok  第 1 关：first 棋手得分恰好等于目标分（≥ 判定为达标）
+  ok  第 2 关 max 棋手 2670 分 → 2 星（距 3★ 门槛 2700 差 30 分）
+  ok  第 2 关 max 棋手清掉 26 颗蜜橘糖（≥ 12，收集目标达成）
+  ok  第 2 关：max 收够 12 颗（26 颗）；first 只收到 6 颗
+  ok  第 2 关 first 棋手：得分 675 与蜜橘糖 6 颗两项均未达标
+  ok  第 3 关 max 棋手恰好 2500 分 → 2 星（正好踩在 2★ 门槛上）
+  ok  第 3 关：first / last / min 三种棋手全部 0 星（目标 2000 分只有参照棋手够得到）
+  ok  第 1 关 last 棋手曾打出 7 段连锁（真实对局里连锁可以很长）
+  ok  第 2 关：max 棋手第 4 步 swap(14, 22) 合法
+  ok  第 4 步 resolve：75 分、连锁 2 段
+  ok  第 4 步 resolve 之后的死局盘面校验和 = 0x68556e31
+  ok  死局盘面校验和（十进制）= 1750429233 → 0x68556e31
+  ok  第 4 步 resolve 之后的盘面逐格等于手工常量 B.DEADLOCK_L2
+  ok  第 4 步 resolve 之后：合法步数 = 0（死局）
+  ok  死局盘面同时也没有现成三连（稳定但无路可走）
+  ok  对死局盘面调用 reshuffle(33041)：attempts / 校验和 / 合法步数 与 data.verified 一致
+  ok  洗牌种子 = (1365 + 4 × 7919) mod 2³² = 33041
+
+[K. 素材不变量（data.js ↔ core.js）与交付文件]
+  ok  GEMS 共 6 种糖
+  ok  GEMS id 依次为 0..5
+  ok  GEMS 的 key 两两不同
+  ok  GEMS 的中文名两两不同
+  ok  GEMS 的主色两两不同（颜色不是唯一区分通道，但也不能撞色）
+  ok  GEMS 的形状两两不同（形状 + 颜色双通道区分）
+  ok  GEMS 的 color / light / dark 都是 6 位十六进制色值
+  ok  GEMS 每种糖都有一句说明文案
+  ok  index.html 的图标雪碧图里出现了 GEMS 全部 6 个主色（图标配色与素材一致）
+  ok  index.html 定义了 6 个 <symbol id="gem-0..5">
+  ok  第 2 关的收集目标是糖 1（蜜橘糖）
+  ok  第 2 关收集目标的糖种 id 与 GEMS[1] 对应
+  ok  RULES 的盘面尺寸 / 糖种数 / 最短连段 / 基础分 与 core.js 常量一致（8 / 6 / 3 / 10）
+  ok  RULES.fourRunExtend（四连两端各延展格数）= 1，与 core.js 的 FOUR_LEN − MIN_RUN 一致
+  ok  RULES.fiveRunSweep = true，对应 core.js 的五连横贯（FIVE_LEN = 5）
+  ok  RULES.shuffleStride = core.SHUFFLE_STRIDE（7919）
+  ok  RULES.maxShuffleAttempts = core.MAX_SHUFFLE_ATTEMPTS（500）
+  ok  RULES.roundMode 声明为 half-up（四舍五入、.5 向上）
+  ok  RULES.chainMultipliers 四档有理数 = 1/1、3/2、2/1、5/2
+  ok  RULES.chainMultipliers 的连锁 1 档与 core.chainMultiplier(1) 一致
+  ok  RULES.chainMultipliers 的连锁 2 档与 core.chainMultiplier(2) 一致
+  ok  RULES.chainMultipliers 的连锁 3 档与 core.chainMultiplier(3) 一致
+  ok  RULES.chainMultipliers 的连锁 4 档与 core.chainMultiplier(4) 一致
+  ok  RULES.clearSizes：三连 3 格、四连至多 6 格、五连 8 格
+  ok  LEVELS 共 3 关
+  ok  关卡 id 依次为 1、2、3
+  ok  三关种子分别为 1072、1365、1046（两两不同）
+  ok  三关种子互不相同
+  ok  三关步数分别为 20、18、16（逐关收紧）
+  ok  三关目标分分别为 1200、1800、2000
+  ok  只有第 2 关带收集目标：蜜橘糖 12 颗
+  ok  第 1 关：starScores 严格递增且 1★ 门槛 === 目标分（1200 / 1500 / 1800）
+  ok  第 1 关：名称 / 故事 / 提示文案齐全
+  ok  第 1 关：步数与目标分都是正整数
+  ok  第 1 关：collect 为 null 或 { type ∈ 0..5, need > 0 }
+  ok  第 1 关：开局既未达标也未判负
+  ok  第 2 关：starScores 严格递增且 1★ 门槛 === 目标分（1800 / 2200 / 2700）
+  ok  第 2 关：名称 / 故事 / 提示文案齐全
+  ok  第 2 关：步数与目标分都是正整数
+  ok  第 2 关：collect 为 null 或 { type ∈ 0..5, need > 0 }
+  ok  第 2 关：开局既未达标也未判负
+  ok  第 3 关：starScores 严格递增且 1★ 门槛 === 目标分（2000 / 2500 / 3000）
+  ok  第 3 关：名称 / 故事 / 提示文案齐全
+  ok  第 3 关：步数与目标分都是正整数
+  ok  第 3 关：collect 为 null 或 { type ∈ 0..5, need > 0 }
+  ok  第 3 关：开局既未达标也未判负
+  ok  目标分逐关递增（1200 < 1800 < 2000）
+  ok  每步所需平均分逐关递增（60 → 100 → 125 分/步）
+  ok  META 标题为「糖霜星盘 / Frosting Astrolabe」
+  ok  COPY 文案含胜 / 负标题与「下一关 / 再来一次」按钮文字
+  ok  交付文件存在且非空：brief.md
+  ok  交付文件存在且非空：data.js
+  ok  交付文件存在且非空：core.js
+  ok  交付文件存在且非空：index.html
+  ok  交付文件存在且非空：standalone.html
+  ok  交付文件存在且非空：build_standalone.py
+  ok  交付文件存在且非空：check.cjs
+  ok  交付文件存在且非空：verify.cjs
+  ok  交付文件存在且非空：rubric.md
+  ok  交付文件存在且非空：README.md
+  ok  交付文件存在且非空：evidence/tests.txt
+  ok  交付文件存在且非空：evidence/ui-test.txt
+  ok  交付文件存在且非空：evidence/ui-test.cjs
+  ok  index.html 通过相对路径引入 data.js 与 core.js
+  ok  index.html 先引入 data.js 再引入 core.js
+  ok  index.html 没有任何外部脚本 / 样式引用
+  ok  standalone.html 标注了两处内联来源
+  ok  standalone.html 体积大于 core.js + data.js 之和（确实完整内联）
+  ok  core.js 的 UMD 头导出浏览器全局 CandyCore
+  ok  data.js 的 UMD 头导出浏览器全局 CANDY_DATA
+  ok  brief.md 的 18 条编号需求 1–18 连续齐全（背景 3 条 + 需求 18 条 + 验收 6 条 = 27 条加粗编号段）
+  ok  brief.md 按第一轮 / 第二轮 / 第三轮回溯组织
+  ok  brief.md 含统一口径与取整规则
+  ok  rubric.md 含 V / F / Q / D 四组条目
+  ok  README.md 含四件套映射、来源与授权、已知边界
+
+[L. 性能（本机实测，门槛宽松）]
+  ok  1000 次 newBoard 实测 6 ms（门槛 < 3000 ms）
+  ok  200 次 H4_MERGE 完整 resolve 实测 1 ms（门槛 < 2000 ms）
+  ok  三关 max 棋手（含每步全量合法步枚举 + 每步全部合法步预演）整局实测 7 ms（门槛 < 3000 ms），三关合计 7775 分
+
+[M. 关卡校准复核（种子 1000..1199 × 4 棋手，每关 200 局）]
+  ·  第 1 关 first 得分 min 600 / p10 735 / 中位 980 / p90 1290 / max 1890 · 均值 1000.1 · 通关 37/200（3★1 / 2★6 / 1★30）· 蜜橘糖≥12 143/200 · 触发洗牌 0 局
+  ·  第 1 关 max   得分 min 1410 / p10 2285 / 中位 3005 / p90 4080 / max 5730 · 均值 3092.8 · 通关 200/200（3★193 / 2★5 / 1★2）· 蜜橘糖≥12 200/200 · 触发洗牌 2 局
+  ·  第 1 关 last  得分 min 795 / p10 1055 / 中位 1425 / p90 1905 / max 2570 · 均值 1457.5 · 通关 152/200（3★29 / 2★55 / 1★68）· 蜜橘糖≥12 183/200 · 触发洗牌 2 局
+  ·  第 1 关 min   得分 min 600 / p10 600 / 中位 600 / p90 690 / max 735 · 均值 625.3 · 通关 0/200（3★0 / 2★0 / 1★0）· 蜜橘糖≥12 91/200 · 触发洗牌 0 局
+  ·  第 2 关 first 得分 min 540 / p10 660 / 中位 870 / p90 1210 / max 1725 · 均值 899 · 通关 0/200（3★0 / 2★0 / 1★0）· 蜜橘糖≥12 127/200 · 触发洗牌 0 局
+  ·  第 2 关 max   得分 min 835 / p10 2015 / 中位 2755 / p90 3645 / max 5215 · 均值 2802.4 · 通关 190/200（3★106 / 2★61 / 1★23）· 蜜橘糖≥12 200/200 · 触发洗牌 1 局
+  ·  第 2 关 last  得分 min 705 / p10 930 / 中位 1260 / p90 1750 / max 2490 · 均值 1303.5 · 通关 17/200（3★0 / 2★1 / 1★16）· 蜜橘糖≥12 171/200 · 触发洗牌 2 局
+  ·  第 2 关 min   得分 min 540 / p10 540 / 中位 540 / p90 630 / max 675 · 均值 562.5 · 通关 0/200（3★0 / 2★0 / 1★0）· 蜜橘糖≥12 75/200 · 触发洗牌 0 局
+  ·  第 3 关 first 得分 min 480 / p10 570 / 中位 770 / p90 1080 / max 1575 · 均值 793.8 · 通关 0/200（3★0 / 2★0 / 1★0）· 蜜橘糖≥12 101/200 · 触发洗牌 0 局
+  ·  第 3 关 max   得分 min 755 / p10 1750 / 中位 2480 / p90 3365 / max 4540 · 均值 2517.9 · 通关 156/200（3★45 / 2★54 / 1★57）· 蜜橘糖≥12 199/200 · 触发洗牌 0 局
+  ·  第 3 关 last  得分 min 615 / p10 810 / 中位 1110 / p90 1560 / max 2040 · 均值 1155.2 · 通关 1/200（3★0 / 2★0 / 1★1）· 蜜橘糖≥12 154/200 · 触发洗牌 2 局
+  ·  第 3 关 min   得分 min 480 / p10 480 / 中位 480 / p90 525 / max 615 · 均值 500.1 · 通关 0/200（3★0 / 2★0 / 1★0）· 蜜橘糖≥12 49/200 · 触发洗牌 0 局
+  ok  第 1 关目标 1200：max 棋手 200/200 全部通关，最低一局也有 1410 分
+  ok  第 1 关：first 棋手 200 局中只有 37 局通关（入门关，偶尔照提示走也能过）
+  ok  第 1 关：min 棋手 200/200 全部失败（最差棋手拿不到 1200 分）
+  ok  第 1 关通关局数随棋手变强严格上升：first 37 < last 152 < max 200
+  ok  第 2 关：first 棋手 200/200 全部失败（得分上限 1725 < 1800）
+  ok  第 2 关：first 棋手有 127/200 局收够了 12 颗蜜橘糖，却 0 局分数达标 → 两个目标缺一不可
+  ok  第 2 关：max 棋手通关 190/200，蜜橘糖 ≥ 12 的局数 200/200
+  ok  第 2 关：min 0/200 通关、last 仅 17/200 → 必须会挑高收益步
+  ok  第 3 关：first 棋手 200/200 全部失败，最高一局只有 1575 分（< 2000）
+  ok  第 3 关：max 棋手通关 156/200 → 目标是硬门槛，不是送分
+  ok  第 3 关：max 棋手中位数 2480 ≥ 2000，min 棋手 0/200 → 参照棋手多数能过、最差棋手一局都过不了
+  ok  200 局大规模模拟里确实出现死局洗牌（第 1 关 2 局、第 2 关 1 局由 max 棋手触发）
+
+614 checks passed
+
+========================================================================
+$ node verify.cjs
+========================================================================
+
+[1] data.js 素材不变量（由孪生侧独立检查）
+
+[2] 孪生随机流 vs core.createRng
+
+[3] 孪生填盘 vs core.newBoard（23 个种子）
+
+[4] 孪生连段扫描 vs core.findMatches（16 张手工盘面）
+
+[5] 孪生合法步枚举 vs core.findLegalMoves / hint（手工盘面 + 关卡初始盘面）
+
+[6] 计分表：孪生 twinGain vs core.gainFor
+
+[7] 逐步连锁复算：孪生 twinResolve vs core.resolve（手工盘面 + 指定种子）
+
+[8] 三关初始盘面：孪生重算 vs data.verified 与 core.createLevelState
+
+[9] 整局复算：3 关 × 4 种棋手（孪生状态机 vs core.autoPlay vs data.verified）
+
+[10] 死局盘面与洗牌：孪生 twinReshuffle vs core.reshuffle
+
+[11] 真实死局链复核：第 2 关 max 棋手前 4 步（孪生重放 vs data.verified.reshuffleExample）
+
+[12] 对局过程中的合法步动态对账（孪生 vs core，取样 3 关 × 首 6 步）
+
+768 independent checks passed
+
+========================================================================
+$ node evidence/ui-test.cjs
+========================================================================
+
+[A] 默认实例：加载、选中、换回、动画交换、提示、重开、键盘、切关
+ok 1 - A1 index.html 通过相对路径加载 data.js / core.js，window.__lab 只读接口就绪
+ok 2 - A2 棋盘渲染 64 个格子（role=gridcell）
+ok 3 - A3 关卡页签渲染 3 个按钮
+ok 4 - A4 初始盘面校验和 0x198e8d5b，64 个格子的 data-type 与内核 state.board 逐格一致
+ok 5 - A5 每个格子里都是对应糖种的 <use href="#gem-N"> 矢量图标
+ok 6 - A6 初始读数：得分 0 / 目标 1200 / 剩余步数 20 / 总步数 20
+ok 7 - A7 关卡标题「霜降初试」，眉题标注第 1 关与种子 1072
+ok 8 - A8 初始星评 0 / 3（三颗星都未点亮）
+ok 9 - A9 目标清单：分数达到 1200（0 / 1200）、星评门槛 1200 / 1500 / 1800
+ok 10 - A10 matchMedia 为 false → data-motion="full"，走动画路径
+ok 11 - A11 格子有可读的 aria-label，漫游 tabindex：首格 0、其余 -1
+ok 12 - A12 结算弹层初始隐藏，状态条显示操作说明
+ok 13 - A13 点击格 5 → 该格进入选中态（.selected、aria-selected=true），状态条提示再点相邻糖
+ok 14 - A14 再点同一格 → 取消选中，状态条回到默认说明
+ok 15 - A15 已选中格 4 时点击不相邻的格 40 → 改选格 40（不发起交换）
+ok 16 - A16 按 Esc → 取消选中，且没有消耗步数
+ok 17 - A17 非法交换（0↔8，换不出三连）：步数与分数都不变
+ok 18 - A18 非法交换的两格加上 .invalid 抖动标记
+ok 19 - A19 状态条给出「换不出三连，已换回原位」的提示（alert 样式）
+ok 20 - A20 盘面逐格复原（校验和仍为 0x198e8d5b），rng 状态未推进
+ok 21 - A21 约 0.43 秒后抖动标记自动清除，棋盘无残留选中
+ok 22 - A22 点击提示步起点格 2 → 选中；随后点相邻格 10 触发交换
+ok 23 - A23 交换后立即进入动画段 1：正在碎裂的格子 = 内核 steps[0].cleared（0,1,2）
+ok 24 - A24 读数立刻更新：得分 30、剩余步数 19（与内核预演结果一致）
+ok 25 - A25 落子后选中态与提示高亮立即清除
+ok 26 - A26 动画播放期间点击其他格子被忽略（不产生新的选中）
+ok 27 - A27 900 ms 后动画结束（共 1 段连锁）：busy 解除、无 .clearing 残留
+ok 28 - A28 动画结束后的页面盘面 = state.board = 内核预演终盘（校验和 0xfaae778b）
+ok 29 - A29 64 个格子的 data-type 与结算后的 state.board 逐格一致
+ok 30 - A30 状态条播报本次消除结果：「消除 3 格，+30 分。」
+ok 31 - A31 侧栏读数：剩余步数 19、得分 30、最高连锁 1 段
+ok 32 - A32 点击「提示」→ 高亮 core.hint 给出的那一对格子（1 ↔ 2）
+ok 33 - A33 提示文案用 1 基行列播报：「提示：交换第 1 行第 2 列 ↔ 第 1 行第 3 列（行、列均从 1 数起）。」
+ok 34 - A34 提示给出的确实是一步合法交换
+ok 35 - A35 提示高亮后点击别的格子 → 提示清除，改为选中该格
+ok 36 - A36 点击「重新开始」→ 得分归零、剩余步数回到 20、最高连锁回到「—」
+ok 37 - A37 重开后盘面（0x198e8d5b）与 rng 状态（624260442）都与全新开局一致
+ok 38 - A38 重开后棋盘无任何高亮残留，状态条回到默认说明
+ok 39 - A39 按 H → 等同于点击「提示」，高亮 2 格
+ok 40 - A40 点击格 10 进入选中态
+ok 41 - A41 按 R → 重开本关（选中 / 提示清除，盘面回到 0x198e8d5b）
+ok 42 - A42 按 2 → 切到第 2 关「蜜橘星约」：18 步、目标 1800
+ok 43 - A43 第 2 关初始盘面 0x33aa2cb8，页签 2 高亮为当前关
+ok 44 - A44 按 3 → 切到第 3 关「星盘终章」：16 步、目标 2000、盘面 0x1e8d9972
+ok 45 - A45 按 1 → 回到第 1 关
+ok 46 - A46 方向键 →：焦点从格 0 移到格 1，漫游 tabindex 随之更新
+ok 47 - A47 方向键 ↓：焦点从格 1 移到格 9（下一行同列）
+ok 48 - A48 方向键 ←：焦点从格 9 移到格 8
+ok 49 - A49 方向键 ↑：焦点从格 8 回到格 0
+ok 50 - A50 已到顶行再按 ↑：焦点停在格 0（不越界）
+ok 51 - A51 点击第 2 关页签 → 载入「蜜橘星约」：0 分、18 步、目标 1800
+ok 52 - A52 第 2 关目标清单含「清掉 12 颗蜜橘糖」，进度 0 / 12
+ok 53 - A53 收集目标前的小图标是蜜橘糖（#gem-1）
+ok 54 - A54 第 2 关初始盘面与 state.board 逐格一致，星评归零
+ok 55 - A55 点击第 3 关页签 → 「星盘终章」：无收集目标，仅「分数达到 2000」
+ok 56 - A56 点回第 1 关页签 → 盘面回到 0x198e8d5b、读数归零（切关即重置）
+ok 57 - A57 实例 A：全程没有任何未捕获错误 / jsdomError
+
+[B] 减少动态效果实例：同步落子、通关弹层、下一关 / 再来一次、死局洗牌、失败结算
+ok 58 - B1 matchMedia 为 true → data-motion="reduce"，走同步路径
+ok 59 - B2 第 1 关初始渲染正常（盘面 0x198e8d5b）
+ok 60 - B3 减少动效下：点击提示步后立即结算（不进入 busy / 无 .clearing），得分 30、剩余 19 步
+ok 61 - B4 页面盘面与读数一步到位（0xfaae778b / 30 分 / 19 步）
+ok 62 - B5 「重新开始」→ 回到 0 分 / 0x198e8d5b
+ok 63 - B6 照提示走打满 20 步：恰好 1200 分压线通关，1 星（与 data.verified 一致）
+ok 64 - B7 结算弹层弹出，data-result="won"
+ok 65 - B8 弹层标题「星盘点亮！」，3 颗星里点亮 1 颗
+ok 66 - B9 弹层数据：本关得分 1200、目标分数 1200、星评 ★☆☆
+ok 67 - B10 弹层说明：「第 1 关「霜降初试」达标：1200 分 / 目标 1200 分。距离二星还差 300 分。」
+ok 68 - B11 弹层按钮：主按钮「下一关 →」可见，「再来一次」常驻
+ok 69 - B12 结算时侧栏读数同步：1200 分、0 步、星评 1 颗点亮
+ok 70 - B13 第 1 关页签标记「已通关 ★☆☆ 1200 分」
+ok 71 - B14 弹层打开后焦点落在主按钮「下一关 →」
+ok 72 - B15 弹层打开时：点击棋盘、按 2 / H / R 均不生效（对局已锁定）
+ok 73 - B16 点击「下一关 →」→ 载入第 2 关：弹层关闭、0 分、18 步、目标 1800
+ok 74 - B17 第 2 关页签高亮；第 1 关页签保留「已通关」标记
+ok 75 - B18 第 2 关初始：0 分、0x33aa2cb8、目标 1800 与蜜橘糖 0 / 12
+ok 76 - B19 第 2 关按 max 策略走 4 步：300 分、剩 14 步、洗牌 1 次
+ok 77 - B20 第 4 步结算后盘面死局 → 界面上的盘面已是洗牌结果 0xe52efdf9
+ok 78 - B21 状态条播报洗牌与本步战果：「星盘走入死局，已按确定性规则重新洗牌（糖块总数不变）。 连锁 ×2（×1.5）！本次消除 6 格，+75 分。」
+ok 79 - B22 洗牌后的 64 个格子立即重绘，与 state.board 逐格一致；读数 300 分 / 14 步
+ok 80 - B23 收集进度 3 / 12（前三步各清掉 1 颗蜜橘糖），界面无残留高亮
+ok 81 - B24 第 2 关继续照 max 打完（后 14 步）：18 步 2670 分通关、2 星
+ok 82 - B25 蜜橘糖收集 26 / 12（目标达成）
+ok 83 - B26 第 2 关结算弹层：won，点亮 2 颗星
+ok 84 - B27 弹层说明（含收集目标与「差 30 分到三星」）：「第 2 关「蜜橘星约」达标：2670 分 / 目标 1800 分，清掉蜜橘糖 26 / 12 颗。再高 30 分就是三星。」
+ok 85 - B28 弹层星评 ★★☆，主按钮仍是「下一关 →」
+ok 86 - B29 页签成绩：第 1 关 ★☆☆ 1200 分、第 2 关 ★★☆ 2670 分
+ok 87 - B30 点击「下一关 →」→ 第 3 关「星盘终章」：0 分、16 步、目标 2000、盘面 0x1e8d9972
+ok 88 - B31 第 3 关用「即时得分最小」棋手打满 16 步：555 分未达标 → lost、0 星
+ok 89 - B32 失败弹层：data-result="lost"，标题「星糖用尽」
+ok 90 - B33 失败弹层：0 颗星点亮，星评显示「未得星」
+ok 91 - B34 失败时隐藏「下一关」，焦点落在「再来一次」
+ok 92 - B35 失败说明：「第 3 关「星盘终章」未达标：555 分 / 目标 2000 分。还差 1445 分，换个走法再试一次。」
+ok 93 - B36 失败不记入页签成绩（第 3 关页签仍是「16 步 · 2000 分」）
+ok 94 - B37 点击「再来一次」→ 第 3 关重置：弹层关闭、0 分、16 步、盘面 0x1e8d9972
+ok 95 - B38 重置后无高亮残留，状态条回到默认说明
+ok 96 - B39 第 3 关用 max 棋手打满：恰好 2500 分通关，2 星（正好踩在 2★ 门槛上）
+ok 97 - B40 最后一关通关：主按钮变为「回到第 1 关」，星评 ★★☆
+ok 98 - B41 第 3 关通关说明：「第 3 关「星盘终章」达标：2500 分 / 目标 2000 分。再高 500 分就是三星。」
+ok 99 - B42 第 3 关页签标记「已通关 ★★☆ 2500 分」
+ok 100 - B43 点击「回到第 1 关」→ 第 1 关全新开局（0 分、20 步、0x198e8d5b）
+ok 101 - B44 回到第 1 关后，页签里本次会话的三关成绩仍然保留（1200 / 2670 / 2500）
+ok 102 - B45 实例 B：全程没有任何未捕获错误 / jsdomError
+
+[C] 单文件版 standalone.html
+ok 103 - C1 standalone.html 不含任何外部 script 标签，window.CandyCore / CANDY_DATA / __lab 均由内联脚本提供
+ok 104 - C2 单文件版初始盘面 0x198e8d5b、64 格渲染齐全、读数 0 分 / 20 步
+ok 105 - C3 单文件版点击提示步 → 得分 30、剩余 19 步
+ok 106 - C4 单文件版「提示」按钮可用，高亮 2 格
+ok 107 - C5 实例 C：单文件版没有任何未捕获错误 / jsdomError（无外部资源请求）
+
+总计：107 项通过，0 项失败
+UI TEST PASSED
