@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-motion="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="糖霜星盘：原创三消解谜网页游戏。8×8 星盘、6 种糖、三连 / 四连延展 / 五连横贯与连锁倍率，三关固定种子可复现。">
+<meta name="color-scheme" content="dark">
+<title>糖霜星盘 · 三消解谜（原创 Visual Coding 网页游戏）</title>
+<style>
+/* ==========================================================================
+   糖霜星盘 · 样式表
+   配色：午夜靛蓝底 + 星辉金 / 玫粉 / 薄荷青点缀；全部为系统字体，无外链资源。
+   ========================================================================== */
+:root {
+  --bg-deep: #080a20;
+  --bg-mid: #14113a;
+  --ink: #f5f1ff;
+  --ink-soft: #c9c2ea;
+  --ink-mute: #9a93c4;
+  --gold: #ffd76e;
+  --gold-deep: #d99a2b;
+  --rose: #ff7aa8;
+  --mint: #6ff0c8;
+  --sky: #7fd8ff;
+  --line: rgba(255, 232, 190, 0.18);
+  --line-strong: rgba(255, 221, 150, 0.42);
+  --glass: rgba(26, 23, 68, 0.72);
+  --glass-2: rgba(255, 255, 255, 0.055);
+  --shadow: 0 18px 48px rgba(2, 3, 16, 0.55);
+  --font-display: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, "Times New Roman", serif;
+  --font-body: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-lg: 26px;
+  --radius-md: 18px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background:
+    radial-gradient(1100px 720px at 8% -12%, rgba(124, 84, 255, 0.36), transparent 62%),
+    radial-gradient(900px 620px at 102% -4%, rgba(255, 96, 156, 0.24), transparent 58%),
+    radial-gradient(900px 760px at 50% 116%, rgba(52, 168, 255, 0.24), transparent 62%),
+    linear-gradient(180deg, #0b0c26 0%, #100e30 46%, #0a0d26 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  line-height: 1.55;
+}
+
+/* 星点背景：纯 CSS 径向渐变平铺，不引入任何图片 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.7;
+  background-image:
+    radial-gradient(1.6px 1.6px at 22px 34px, #ffffff 50%, transparent 52%),
+    radial-gradient(1.1px 1.1px at 128px 86px, #ffe9b0 50%, transparent 52%),
+    radial-gradient(1.3px 1.3px at 214px 28px, #cfe4ff 50%, transparent 52%),
+    radial-gradient(1px 1px at 62px 160px, #ffffff 50%, transparent 52%),
+    radial-gradient(1.7px 1.7px at 184px 188px, #ffd9ec 50%, transparent 52%),
+    radial-gradient(1px 1px at 250px 132px, #ffffff 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 96px 252px, #fff2c2 50%, transparent 52%),
+    radial-gradient(1px 1px at 14px 290px, #cfe4ff 50%, transparent 52%);
+  background-size: 280px 300px;
+  background-repeat: repeat;
+}
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+a { color: var(--sky); }
+
+/* ---------- 版心 ---------- */
+.app {
+  position: relative;
+  z-index: 1;
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: clamp(14px, 2.4vw, 30px) clamp(12px, 2.4vw, 28px) 26px;
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(14px, 2vw, 22px);
+}
+.brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.crest {
+  flex: none;
+  width: 52px; height: 52px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  color: var(--gold);
+  background: radial-gradient(circle at 34% 28%, rgba(255, 231, 170, 0.28), rgba(255, 215, 110, 0.05) 62%, transparent 72%), var(--glass);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 0 24px rgba(255, 205, 100, 0.28), inset 0 0 12px rgba(255, 215, 110, 0.22);
+}
+.crest svg { width: 34px; height: 34px; display: block; }
+.brand h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(26px, 3.6vw, 36px);
+  letter-spacing: 0.12em;
+  line-height: 1.12;
+  background: linear-gradient(100deg, #fff6d6 0%, #ffd76e 38%, #ffa1c4 78%, #c6b3ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 26px rgba(255, 200, 120, 0.18);
+  white-space: nowrap;
+}
+.brand .sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  color: var(--ink-mute);
+  text-transform: uppercase;
+}
+.top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- 按钮 ---------- */
+.btn {
+  appearance: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--glass-2);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.btn:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--line-strong); transform: translateY(-1px); }
+.btn:active { transform: translateY(0) scale(0.98); }
+.btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.btn kbd {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--line);
+  color: var(--gold);
+}
+.btn.primary {
+  background: linear-gradient(140deg, #ffe08f, #ffb75e 55%, #ff8fb4);
+  color: #2a1230;
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 10px 26px rgba(255, 160, 110, 0.32);
+}
+.btn.primary:hover { background: linear-gradient(140deg, #ffecb0, #ffc46f 55%, #ffa0c0); }
+.btn.ghost { color: var(--ink); }
+
+/* ---------- 主布局 ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: clamp(16px, 2.4vw, 30px);
+  align-items: start;
+}
+
+/* ---------- 棋盘区 ---------- */
+.stage { min-width: 0; }
+.board-frame {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: clamp(10px, 1.6vw, 18px);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(255, 215, 110, 0.14), transparent 58%),
+    linear-gradient(155deg, rgba(52, 44, 122, 0.92), rgba(20, 18, 58, 0.94) 58%, rgba(14, 20, 54, 0.96));
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 rgba(255, 240, 210, 0.22),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.25),
+    0 0 60px rgba(120, 90, 255, 0.18);
+}
+/* 星盘四角的刻度装饰（纯 CSS 伪元素 + 细环） */
+.board-frame::before,
+.board-frame::after {
+  content: "";
+  position: absolute;
+  width: 46px; height: 46px;
+  pointer-events: none;
+  opacity: 0.85;
+  border: 2px solid var(--gold);
+}
+.board-frame::before { top: 8px; left: 8px; border-right: 0; border-bottom: 0; border-top-left-radius: 18px; }
+.board-frame::after { right: 8px; bottom: 8px; border-left: 0; border-top: 0; border-bottom-right-radius: 18px; }
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(4px, 0.78vw, 8px);
+  padding: clamp(6px, 1vw, 10px);
+  border-radius: calc(var(--radius-md) + 2px);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(255, 226, 160, 0.1), transparent 62%),
+    rgba(6, 8, 28, 0.62);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.cell {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 22%;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), inset 0 -2px 4px rgba(0, 0, 0, 0.22);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.13s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.cell[data-par="1"] { background: rgba(255, 255, 255, 0.095); }
+.cell:hover { background: rgba(255, 255, 255, 0.16); transform: translateY(-2px); }
+.cell:active { transform: scale(0.96); }
+.cell:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; z-index: 3; }
+
+.gem {
+  width: 84%;
+  height: 84%;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(3, 4, 18, 0.5));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.cell:hover .gem { transform: scale(1.06) rotate(-2deg); }
+
+/* 选中态：金色描边 + 光晕 */
+.cell.selected {
+  background: rgba(255, 215, 110, 0.26);
+  box-shadow: 0 0 0 3px var(--gold), 0 0 22px rgba(255, 215, 110, 0.62), inset 0 0 14px rgba(255, 215, 110, 0.35);
+  transform: scale(1.07);
+  z-index: 2;
+}
+.cell.selected .gem { transform: scale(1.05); filter: drop-shadow(0 0 10px rgba(255, 220, 130, 0.9)); }
+
+/* 提示态：青色呼吸环 */
+.cell.hint {
+  background: rgba(127, 243, 255, 0.2);
+  animation: hintPulse 1.15s ease-in-out infinite;
+  z-index: 2;
+}
+.cell.hint .gem { filter: drop-shadow(0 0 10px rgba(127, 243, 255, 0.95)); }
+
+/* 非法交换：左右抖动 */
+.cell.invalid { animation: shake 0.4s ease; box-shadow: 0 0 0 3px rgba(255, 110, 140, 0.85), 0 0 18px rgba(255, 110, 140, 0.55); }
+
+/* 消除：放大 → 旋转 → 消失 */
+.cell.clearing { animation: popOut 0.3s cubic-bezier(0.3, 0.7, 0.4, 1) forwards; z-index: 4; pointer-events: none; }
+.cell.clearing .gem { filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.95)) brightness(1.35); }
+
+/* 得分飘字 */
+.gain-pop {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, 0) scale(0.8);
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: clamp(18px, 2.4vw, 26px);
+  letter-spacing: 0.04em;
+  color: #2a1230;
+  background: linear-gradient(140deg, #fff3c4, #ffd76e 50%, #ffa6c6);
+  box-shadow: 0 10px 30px rgba(255, 170, 110, 0.55), 0 0 0 2px rgba(255, 255, 255, 0.55) inset;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 6;
+}
+.gain-pop.show { animation: gainRise 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+
+@keyframes hintPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(127, 243, 255, 0.85), 0 0 10px rgba(127, 243, 255, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(127, 243, 255, 0.98), 0 0 26px rgba(127, 243, 255, 0.8); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-5px); }
+  38% { transform: translateX(5px); }
+  58% { transform: translateX(-4px); }
+  78% { transform: translateX(3px); }
+}
+@keyframes popOut {
+  0% { transform: scale(1); opacity: 1; }
+  42% { transform: scale(1.24) rotate(7deg); opacity: 1; }
+  100% { transform: scale(0.25) rotate(-12deg); opacity: 0; }
+}
+@keyframes gainRise {
+  0% { opacity: 0; transform: translate(-50%, 16px) scale(0.7); }
+  22% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+  68% { opacity: 1; transform: translate(-50%, -30px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -58px) scale(0.96); }
+}
+
+/* ---------- 状态条 ---------- */
+.status {
+  max-width: 640px;
+  margin: 14px auto 0;
+  min-height: 46px;
+  padding: 11px 18px;
+  border-radius: 16px;
+  background: rgba(12, 12, 40, 0.62);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  text-align: center;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.status.alert { color: #ffd0dc; border-color: rgba(255, 122, 168, 0.55); }
+.status.good { color: #fff0c4; border-color: var(--line-strong); }
+
+/* ---------- 侧栏 ---------- */
+.panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.card {
+  position: relative;
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(8px);
+}
+
+/* 关卡页签 */
+.level-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.level-tab {
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  padding: 10px 12px 11px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--ink-soft);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.level-tab:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+.level-tab:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.level-tab .tab-no { font-size: 11px; letter-spacing: 0.14em; color: var(--ink-mute); }
+.level-tab .tab-name { font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--ink); letter-spacing: 0.04em; white-space: nowrap; }
+.level-tab .tab-meta { font-size: 10.5px; color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.level-tab.active {
+  background: linear-gradient(160deg, rgba(255, 215, 110, 0.26), rgba(255, 150, 190, 0.14));
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px rgba(255, 215, 110, 0.35), 0 8px 22px rgba(255, 180, 100, 0.2);
+}
+.level-tab.active .tab-no { color: var(--gold); }
+.level-tab.cleared .tab-meta { color: var(--gold); }
+
+/* 关卡简介 */
+.brief-card .eyebrow { font-size: 11.5px; letter-spacing: 0.18em; color: var(--gold); text-transform: uppercase; }
+.brief-card h2 {
+  margin: 2px 0 6px;
+  font-family: var(--font-display);
+  font-size: 25px;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+.brief-card .story { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+
+/* 战况 */
+.hud-card { padding-bottom: 14px; }
+.score-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.score-main { display: flex; flex-direction: column; }
+.lbl { font-size: 11.5px; letter-spacing: 0.16em; color: var(--ink-mute); }
+#score {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 4.6vw, 52px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: #fff7df;
+  text-shadow: 0 0 22px rgba(255, 215, 110, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+.rating { display: flex; gap: 2px; padding-bottom: 8px; }
+.rating .star {
+  font-size: 26px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.16);
+  text-shadow: none;
+  transition: color 0.25s ease, text-shadow 0.25s ease, transform 0.25s ease;
+}
+.rating .star.on {
+  color: var(--gold);
+  text-shadow: 0 0 14px rgba(255, 215, 110, 0.85);
+  transform: scale(1.08);
+}
+
+.meter {
+  position: relative;
+  height: 9px;
+  margin: 12px 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.meter i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffd76e, #ff9fc0 60%, #9be7ff);
+  box-shadow: 0 0 14px rgba(255, 200, 120, 0.6);
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.stats > div {
+  padding: 9px 10px 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  min-width: 0;
+}
+.stats dt { margin: 0; font-size: 11px; letter-spacing: 0.08em; color: var(--ink-mute); white-space: nowrap; }
+.stats dd { margin: 2px 0 0; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.stats dd small { font-size: 12px; font-weight: 600; color: var(--ink-mute); }
+#movesLeft { color: var(--gold); }
+
+.goals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--ink-soft);
+}
+.goal .tick {
+  flex: none;
+  width: 20px; height: 20px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-mute);
+  background: rgba(255, 255, 255, 0.08);
+}
+.goal .goal-text { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.goal .goal-text b { color: var(--ink); }
+.goal em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.goal.done { border-color: rgba(255, 215, 110, 0.45); background: rgba(255, 215, 110, 0.1); color: #fff1cc; }
+.goal.done .tick { background: linear-gradient(140deg, #ffe08f, #ffb75e); color: #2a1230; }
+.goal.done em { color: var(--gold); }
+.mini-gem { width: 20px; height: 20px; flex: none; display: block; }
+.star-line {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 2px 4px 0;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+.star-line em { font-style: normal; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/* 规矩卡 */
+.rules-card { padding: 16px 20px 15px; }
+.rules-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+.rules-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 13px; color: var(--ink-soft); }
+.rules-card li { display: flex; gap: 8px; align-items: baseline; }
+.rules-card li::before { content: "✦"; color: var(--rose); font-size: 10px; flex: none; }
+.rules-card b { color: var(--ink); }
+
+.foot {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--ink-mute);
+}
+
+/* ---------- 结算弹层 ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(70% 60% at 50% 40%, rgba(40, 26, 90, 0.72), rgba(4, 5, 18, 0.86));
+  backdrop-filter: blur(7px);
+  animation: fadeIn 0.22s ease;
+}
+.overlay[hidden] { display: none; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.dialog {
+  position: relative;
+  width: min(452px, 100%);
+  padding: 30px 28px 24px;
+  text-align: center;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 215, 110, 0.2), transparent 60%),
+    linear-gradient(168deg, #2c2468 0%, #1a1648 52%, #101334 100%);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 70px rgba(255, 190, 110, 0.16);
+  animation: dialogIn 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.18);
+}
+@keyframes dialogIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.overlay[data-result="lost"] .dialog {
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(140, 150, 255, 0.18), transparent 60%),
+    linear-gradient(168deg, #262a5e 0%, #181a44 52%, #0e1230 100%);
+  border-color: rgba(170, 180, 255, 0.34);
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.ov-stars { display: flex; justify-content: center; gap: 6px; margin-bottom: 4px; min-height: 44px; }
+.ov-star {
+  font-size: 40px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.14);
+  transform: scale(0.86);
+}
+.ov-star.on {
+  color: var(--gold);
+  text-shadow: 0 0 22px rgba(255, 215, 110, 0.9), 0 0 4px rgba(255, 255, 255, 0.7);
+  animation: starPop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+.ov-star.on:nth-child(2) { animation-delay: 0.12s; }
+.ov-star.on:nth-child(3) { animation-delay: 0.24s; }
+@keyframes starPop {
+  0% { transform: scale(0.3) rotate(-24deg); opacity: 0; }
+  70% { transform: scale(1.18) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.dialog h2 {
+  margin: 4px 0 8px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: 0.14em;
+  color: #fff4d4;
+  text-shadow: 0 0 26px rgba(255, 215, 110, 0.45);
+}
+.ov-desc { margin: 0 auto 16px; max-width: 360px; font-size: 13.5px; color: var(--ink-soft); }
+.ov-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.ov-grid > div {
+  padding: 10px 6px 9px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ov-grid span { display: block; font-size: 11px; letter-spacing: 0.1em; color: var(--ink-mute); }
+.ov-grid strong { display: block; margin-top: 3px; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ov-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.ov-actions .btn { padding: 12px 22px; font-size: 15px; }
+.ov-actions .btn[hidden] { display: none; }
+
+/* ---------- 减少动态效果 ---------- */
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+html[data-motion="reduce"] .cell.hint { box-shadow: 0 0 0 3px var(--sky), 0 0 0 6px rgba(127, 243, 255, 0.3); }
+html[data-motion="reduce"] .gain-pop { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .board-frame { max-width: 560px; }
+  .panel { max-width: 560px; margin: 0 auto; width: 100%; }
+  .status { max-width: 560px; }
+}
+@media (max-width: 520px) {
+  .app { padding-left: 10px; padding-right: 10px; }
+  .brand { gap: 10px; }
+  .crest { width: 42px; height: 42px; }
+  .crest svg { width: 28px; height: 28px; }
+  .brand h1 { font-size: 25px; letter-spacing: 0.08em; }
+  .brand .sub { font-size: 10.5px; letter-spacing: 0.08em; }
+  .top-actions { width: 100%; }
+  .top-actions .btn { flex: 1; justify-content: center; }
+  .board-frame { padding: 9px; border-radius: 20px; }
+  .board-frame::before, .board-frame::after { width: 30px; height: 30px; }
+  .board { gap: 3.5px; padding: 6px; }
+  .cell { border-radius: 20%; }
+  .card { padding: 15px 15px; }
+  .brief-card h2 { font-size: 22px; }
+  .level-tab { padding: 8px 9px 9px; }
+  .level-tab .tab-name { font-size: 14.5px; }
+  .status { font-size: 13.5px; padding: 10px 12px; }
+  .dialog { padding: 24px 18px 20px; }
+  .dialog h2 { font-size: 25px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==========================================================================
+     糖块图标雪碧图：6 个 <symbol>（形状 + 渐变），由 data.js 的 GEMS 配色手工对应。
+     全部为手写内联矢量，不引用任何图片 / 字体 / 外部资源。
+     ========================================================================== -->
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="gg0" cx="34%" cy="26%" r="86%"><stop offset="0" stop-color="#ffd0de"/><stop offset=".52" stop-color="#ff4f7e"/><stop offset="1" stop-color="#9c1a42"/></radialGradient>
+    <radialGradient id="gg1" cx="34%" cy="26%" r="86%"><stop offset="0" stop-color="#ffe6bd"/><stop offset=".52" stop-color="#ffa23a"/><stop offset="1" stop-color="#9c5206"/></radialGradient>
+    <radialGradient id="gg2" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#fffbd6"/><stop offset=".5" stop-color="#ffe14d"/><stop offset="1" stop-color="#a88706"/></radialGradient>
+    <radialGradient id="gg3" cx="34%" cy="26%" r="86%"><stop offset="0" stop-color="#d2fcec"/><stop offset=".52" stop-color="#3fdca0"/><stop offset="1" stop-color="#0d7450"/></radialGradient>
+    <radialGradient id="gg4" cx="34%" cy="26%" r="86%"><stop offset="0" stop-color="#d6ecff"/><stop offset=".52" stop-color="#4fa8ff"/><stop offset="1" stop-color="#154e92"/></radialGradient>
+    <radialGradient id="gg5" cx="34%" cy="28%" r="86%"><stop offset="0" stop-color="#efe2ff"/><stop offset=".52" stop-color="#b07cff"/><stop offset="1" stop-color="#54279c"/></radialGradient>
+  </defs>
+
+  <!-- 0 草莓糖：心形莓果 -->
+  <symbol id="gem-0" viewBox="0 0 48 48">
+    <path d="M24 42.5 C12 34 5.6 25.4 7.6 17.4 C9.4 10 18.4 8.6 24 15.6 C29.6 8.6 38.6 10 40.4 17.4 C42.4 25.4 36 34 24 42.5 Z" fill="url(#gg0)"/>
+    <path d="M24 15.8 C21.4 11.4 16 9 11.2 10.6 C15.4 11.8 18.6 14.6 20.4 18.8 Z" fill="#3fdca0"/>
+    <path d="M13.6 15.4 C18 13.4 24 14.6 27.4 17.8" fill="none" stroke="#b7f7dd" stroke-width="1.4" stroke-linecap="round" opacity=".75"/>
+    <ellipse cx="16.6" cy="22.4" rx="4.2" ry="2.4" fill="#ffffff" opacity=".6" transform="rotate(-32 16.6 22.4)"/>
+    <circle cx="30" cy="27" r="1.4" fill="#ffffff" opacity=".78"/>
+    <circle cx="22" cy="31" r="1.1" fill="#ffffff" opacity=".62"/>
+    <circle cx="32" cy="35" r="1" fill="#ffffff" opacity=".5"/>
+    <circle cx="18" cy="37" r="0.9" fill="#ffffff" opacity=".45"/>
+  </symbol>
+
+  <!-- 1 蜜橘糖：圆形橘糖 + 叶片 -->
+  <symbol id="gem-1" viewBox="0 0 48 48">
+    <circle cx="24" cy="27" r="15.2" fill="url(#gg1)"/>
+    <path d="M24.4 13.4 C25.6 7.6 31 4.6 38 4.8 C36.4 10.6 31.4 14.2 24.4 13.4 Z" fill="#3fdca0"/>
+    <path d="M25.6 12.8 C28.4 9.6 32 7.4 35.6 6.2" fill="none" stroke="#b7f7dd" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
+    <ellipse cx="17.4" cy="20.6" rx="4.8" ry="2.8" fill="#ffffff" opacity=".6" transform="rotate(-34 17.4 20.6)"/>
+    <path d="M12.4 31.6 C14.6 36 19 38.6 24 39" fill="none" stroke="#ffe9c4" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+    <circle cx="31.4" cy="33.6" r="1.2" fill="#ffffff" opacity=".55"/>
+  </symbol>
+
+  <!-- 2 柠檬星：四角星 -->
+  <symbol id="gem-2" viewBox="0 0 48 48">
+    <path d="M24 2.6 L29.4 18.6 L45.4 24 L29.4 29.4 L24 45.4 L18.6 29.4 L2.6 24 L18.6 18.6 Z" fill="url(#gg2)" stroke="#c9a208" stroke-width="1.1" stroke-linejoin="round"/>
+    <circle cx="24" cy="24" r="3.4" fill="#ffffff" opacity=".72"/>
+    <path d="M11.6 17.6 L19 21.2" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+    <circle cx="30.4" cy="18.2" r="1.2" fill="#ffffff" opacity=".75"/>
+  </symbol>
+
+  <!-- 3 薄荷糖：菱形方块 -->
+  <symbol id="gem-3" viewBox="0 0 48 48">
+    <rect x="11.4" y="11.4" width="25.2" height="25.2" rx="7.4" fill="url(#gg3)" stroke="#0f8a5f" stroke-width="1" transform="rotate(45 24 24)"/>
+    <path d="M15.6 19.2 L21.4 13.6" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".68"/>
+    <path d="M28.6 34.6 L34.2 29.2" fill="none" stroke="#0a6a49" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+    <circle cx="24" cy="24" r="3" fill="#ffffff" opacity=".5"/>
+    <circle cx="31" cy="17" r="1.2" fill="#ffffff" opacity=".75"/>
+  </symbol>
+
+  <!-- 4 蓝莓糖：六边形 -->
+  <symbol id="gem-4" viewBox="0 0 48 48">
+    <path d="M24 4.6 L40.6 14.2 L40.6 33.8 L24 43.4 L7.4 33.8 L7.4 14.2 Z" fill="url(#gg4)" stroke="#164f94" stroke-width="1.2" stroke-linejoin="round"/>
+    <circle cx="24" cy="24" r="5.4" fill="#0f3c74" opacity=".5"/>
+    <circle cx="24" cy="24" r="2.4" fill="#a9d6ff" opacity=".85"/>
+    <ellipse cx="17.4" cy="16.6" rx="4" ry="2.2" fill="#ffffff" opacity=".58" transform="rotate(-28 17.4 16.6)"/>
+    <circle cx="32.6" cy="32.4" r="1.3" fill="#ffffff" opacity=".55"/>
+  </symbol>
+
+  <!-- 5 葡萄糖：水滴 -->
+  <symbol id="gem-5" viewBox="0 0 48 48">
+    <path d="M24 4.6 C31.4 14.6 40 22 40 30.2 A16 16 0 0 1 8 30.2 C8 22 16.6 14.6 24 4.6 Z" fill="url(#gg5)" stroke="#4a2290" stroke-width="1.1" stroke-linejoin="round"/>
+    <ellipse cx="16.4" cy="30.6" rx="4.4" ry="2.6" fill="#ffffff" opacity=".55" transform="rotate(-62 16.4 30.6)"/>
+    <path d="M14 38.4 C18 41.4 24.4 42.2 29.6 40.4" fill="none" stroke="#f1e6ff" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+    <circle cx="30.6" cy="33.6" r="1.4" fill="#ffffff" opacity=".7"/>
+    <circle cx="24.8" cy="17" r="1.1" fill="#ffffff" opacity=".65"/>
+  </symbol>
+
+  <!-- 品牌徽记：星盘 -->
+  <symbol id="crest-mark" viewBox="0 0 48 48">
+    <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".6"/>
+    <circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".45" stroke-dasharray="2 4"/>
+    <path d="M24 6.5 L28 20 L41.5 24 L28 28 L24 41.5 L20 28 L6.5 24 L20 20 Z" fill="currentColor"/>
+    <circle cx="24" cy="24" r="3.4" fill="#0b0d24"/>
+    <circle cx="24" cy="24" r="1.7" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="crest" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#crest-mark"></use></svg></span>
+      <div>
+        <h1>糖霜星盘</h1>
+        <p class="sub">Frosting Astrolabe · 星夜甜品屋的三消试炼</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnHint" class="btn ghost" type="button" aria-keyshortcuts="H" title="高亮一对可以凑出三连的相邻糖块（快捷键 H）">提示 <kbd>H</kbd></button>
+      <button id="btnRestart" class="btn ghost" type="button" aria-keyshortcuts="R" title="把本关重置到初始盘面（快捷键 R）">重新开始 <kbd>R</kbd></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 棋盘区 -->
+    <section class="stage" aria-label="棋盘区">
+      <div class="board-frame">
+        <div id="board" class="board" role="grid" aria-label="糖霜星盘 8×8 棋盘"></div>
+        <div id="gainPop" class="gain-pop" aria-hidden="true"></div>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">点选一块糖，再点它相邻的糖交换位置；凑出三连即可消除。</p>
+    </section>
+
+    <!-- 侧栏 -->
+    <aside class="panel" aria-label="关卡与战况">
+      <nav id="levelTabs" class="level-tabs" aria-label="关卡选择"></nav>
+
+      <section class="card brief-card" aria-label="本关说明">
+        <span class="eyebrow" id="levelEyebrow">第 1 关 · 20 步</span>
+        <h2 id="levelName">霜降初试</h2>
+        <p class="story" id="levelStory"></p>
+      </section>
+
+      <section class="card hud-card" aria-label="战况">
+        <div class="score-row">
+          <div class="score-main">
+            <span class="lbl">当前得分</span>
+            <strong id="score">0</strong>
+          </div>
+          <div class="rating" id="starRating" role="img" aria-label="星评 0 / 3">
+            <span class="star">★</span><span class="star">★</span><span class="star">★</span>
+          </div>
+        </div>
+        <div class="meter" id="scoreMeter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="得分进度（以三星门槛为满格）"><i id="scoreBar"></i></div>
+        <dl class="stats">
+          <div><dt>目标分数</dt><dd id="target">1200</dd></div>
+          <div><dt>剩余步数</dt><dd><span id="movesLeft">20</span><small> / <span id="movesTotal">20</span></small></dd></div>
+          <div><dt>最高连锁</dt><dd id="chainMax">—</dd></div>
+        </dl>
+        <ul class="goals" id="goalList" aria-label="本关目标与进度"></ul>
+      </section>
+
+      <section class="card rules-card" aria-label="规则速览">
+        <h3>星盘规矩</h3>
+        <ul>
+          <li><span><b>三连</b>：清 3 格，每格 10 分。</span></li>
+          <li><span><b>四连</b>：向连线两端各多清 1 格（合计至多 6 格）。</span></li>
+          <li><span><b>五连</b>：横贯整行或整列（8 格）。</span></li>
+          <li><span><b>连锁</b>：倍率 ×1 → ×1.5 → ×2 → ×2.5（第 4 段起）。</span></li>
+          <li><span><b>结算</b>：每关固定打满步数，步数用尽时按目标与分数评星。</span></li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="foot">原创三消解谜 · 纯本地离线运行 · 固定种子可复现 · 无第三方库 / 字体 / 图片</footer>
+</div>
+
+<!-- 结算弹层 -->
+<div id="overlay" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ovTitle" aria-describedby="ovDesc">
+    <div class="ov-stars" id="ovStars" aria-hidden="true"></div>
+    <h2 id="ovTitle">星盘点亮！</h2>
+    <p class="ov-desc" id="ovDesc"></p>
+    <div class="ov-grid">
+      <div><span>本关得分</span><strong id="ovScore">0</strong></div>
+      <div><span>目标分数</span><strong id="ovTarget">0</strong></div>
+      <div><span>星评</span><strong id="ovRating">未得星</strong></div>
+    </div>
+    <div class="ov-actions">
+      <button id="btnNext" class="btn primary" type="button">下一关 →</button>
+      <button id="btnAgain" class="btn ghost" type="button">再来一次</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script>
+/* ============================================================================
+ * 糖霜星盘 · 界面脚本
+ * ----------------------------------------------------------------------------
+ * 分工：本文件只负责「呈现 + 输入」——所有规则（连段、计分、下落补位、洗牌、胜负、星评）
+ * 都在 core.js；糖种外观与关卡配置都在 data.js。
+ * 数据流：点击格子 → core.applyMove(state, a, b) 原地更新 state → 按 result.steps 播动画 → 重绘。
+ * 确定性：本文件不调用内置随机函数、不读系统时钟做逻辑判断（仅用 setTimeout 播动画）。
+ * 调试接口：window.__lab（只读），供 evidence/ui-test.cjs 读取状态。
+ * ========================================================================== */
+(function () {
+  'use strict';
+
+  var C = window.CandyCore;
+  var D = window.CANDY_DATA;
+
+  if (!C || !D) {
+    var warn = document.createElement('p');
+    warn.style.cssText = 'max-width:640px;margin:40px auto;padding:18px 22px;border-radius:16px;background:#2a1626;color:#ffd0dc;font:15px/1.6 sans-serif;text-align:center;';
+    warn.textContent = '素材或内核脚本未能加载：请确认 data.js 与 core.js 和 index.html 放在同一目录下，然后刷新页面。';
+    document.body.insertBefore(warn, document.body.firstChild);
+    return;
+  }
+
+  var SIZE = C.SIZE;
+  var CLEAR_MS = 300;        // 每一段连锁的「碎裂」动画时长
+  var INVALID_MS = 430;      // 非法交换的抖动提示时长
+  var GAIN_MS = 900;         // 得分飘字时长
+  var MAX_ANIM_STEPS = 4;    // 连锁动画最多逐段播放的段数（更长的连锁直接落到终局）
+
+  function $(id) { return document.getElementById(id); }
+  var boardEl = $('board');
+  var statusEl = $('status');
+  var overlayEl = $('overlay');
+  var gainPopEl = $('gainPop');
+
+  /* ---------- 运行时状态 ---------- */
+  var state = null;          // 当前关卡状态（core.createLevelState 的返回值）
+  var selected = -1;         // 当前选中的格子（-1 = 未选）
+  var hintMove = null;       // 当前提示的 {a, b}
+  var busy = false;          // 动画播放中：忽略棋盘点击
+  var invalidPair = [];      // 非法交换后闪烁的两格
+  var viewBoard = null;      // 当前渲染的盘面（动画期间是中间态，静止时等于 state.board）
+  var clearingSet = null;    // 当前动画帧里正在「碎裂」的格子集合（Set）
+  var rovingIndex = 0;       // 棋盘内漫游 tabindex 的焦点格
+  var sessionBest = {};      // 本次会话的通关记录：{ levelIndex: { rating, score } }
+  var timers = [];           // 待清理的动画计时器
+  var cells = [];            // 64 个格子按钮
+  var motionQuery = null;    // prefers-reduced-motion 查询
+
+  /* ---------- 计时器小工具 ---------- */
+  function schedule(fn, ms) {
+    var id = window.setTimeout(function () {
+      var k = timers.indexOf(id);
+      if (k >= 0) timers.splice(k, 1);
+      fn();
+    }, ms);
+    timers.push(id);
+    return id;
+  }
+  function clearTimers() {
+    for (var k = 0; k < timers.length; k++) window.clearTimeout(timers[k]);
+    timers = [];
+  }
+
+  /* ---------- 减少动态效果 ---------- */
+  function setupMotion() {
+    if (typeof window.matchMedia === 'function') {
+      motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var apply = function () {
+        document.documentElement.setAttribute('data-motion', motionQuery.matches ? 'reduce' : 'full');
+      };
+      apply();
+      if (typeof motionQuery.addEventListener === 'function') motionQuery.addEventListener('change', apply);
+      else if (typeof motionQuery.addListener === 'function') motionQuery.addListener(apply);
+    } else {
+      document.documentElement.setAttribute('data-motion', 'full');
+    }
+  }
+  function isReduced() { return !!(motionQuery && motionQuery.matches); }
+
+  /* ---------- 文案小工具 ---------- */
+  function starText(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
+  function multText(chain) {
+    var m = C.chainMultiplier(chain);
+    if (m.den === 1) return '×' + m.num;
+    return '×' + (m.num / m.den).toFixed(1);
+  }
+  function gemName(type) { return (D.GEMS[type] && D.GEMS[type].name) || '糖'; }
+  function cellLabel(i, type) {
+    return '第 ' + (C.rowOf(i) + 1) + ' 行第 ' + (C.colOf(i) + 1) + ' 列，' + gemName(type);
+  }
+
+  /* ---------- 构建 DOM ---------- */
+  function gemSvg(type) {
+    return '<svg class="gem" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#gem-' + type + '"></use></svg>';
+  }
+
+  function buildBoardDom() {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < C.CELLS; i++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cell';
+      b.dataset.i = String(i);
+      b.dataset.par = String((C.rowOf(i) + C.colOf(i)) & 1);
+      b.setAttribute('role', 'gridcell');
+      b.tabIndex = i === 0 ? 0 : -1;
+      b.innerHTML = gemSvg(0);
+      frag.appendChild(b);
+      cells.push(b);
+    }
+    boardEl.appendChild(frag);
+  }
+
+  function buildLevelTabs() {
+    var nav = $('levelTabs');
+    nav.innerHTML = '';
+    D.LEVELS.forEach(function (lv, ix) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'level-tab';
+      b.id = 'level-tab-' + ix;
+      b.dataset.level = String(ix);
+      b.innerHTML = '<span class="tab-no">第 ' + lv.id + ' 关</span>' +
+        '<span class="tab-name">' + lv.name + '</span>' +
+        '<span class="tab-meta"></span>';
+      b.addEventListener('click', function () {
+        if (busy) return;
+        loadLevel(ix);
+      });
+      nav.appendChild(b);
+    });
+  }
+
+  /* ---------- 绘制：棋盘 ---------- */
+  function paintBoard() {
+    var src = viewBoard || state.board;
+    for (var i = 0; i < C.CELLS; i++) {
+      var el = cells[i];
+      var t = src[i];
+      if (el.dataset.type !== String(t)) {
+        el.dataset.type = String(t);
+        el.innerHTML = gemSvg(t);
+      }
+      el.classList.toggle('selected', i === selected);
+      el.classList.toggle('hint', !!hintMove && (i === hintMove.a || i === hintMove.b));
+      el.classList.toggle('clearing', !!clearingSet && clearingSet.has(i));
+      el.classList.toggle('invalid', invalidPair.indexOf(i) >= 0);
+      el.setAttribute('aria-selected', i === selected ? 'true' : 'false');
+      el.setAttribute('aria-label', cellLabel(i, t));
+      el.tabIndex = i === rovingIndex ? 0 : -1;
+    }
+  }
+
+  /* ---------- 绘制：侧栏读数 ---------- */
+  function paintHud() {
+    var lv = D.LEVELS[state.levelIndex];
+    $('levelEyebrow').textContent = '第 ' + lv.id + ' 关 · ' + lv.moves + ' 步 · 种子 ' + lv.seed;
+    $('levelName').textContent = lv.name;
+    $('levelStory').textContent = lv.story;
+
+    $('score').textContent = String(state.score);
+    $('target').textContent = String(state.target);
+    $('movesLeft').textContent = String(state.movesLeft);
+    $('movesTotal').textContent = String(state.movesTotal);
+    $('chainMax').textContent = state.chainMax > 0 ? state.chainMax + ' 段' : '—';
+
+    // 分数进度条：以三星门槛为满格
+    var full = state.starScores[2];
+    var pct = Math.max(0, Math.min(100, Math.round((state.score / full) * 100)));
+    $('scoreBar').style.width = pct + '%';
+    $('scoreMeter').setAttribute('aria-valuenow', String(pct));
+    $('scoreMeter').setAttribute('aria-valuetext', state.score + ' / ' + state.target + ' 分');
+
+    // 星评：目标达成才点亮（进行中按当前分数预告可达星数）
+    var won = C.isWin(state);
+    var rate = won ? C.ratingFor(state) : 0;
+    var starEls = $('starRating').querySelectorAll('.star');
+    for (var k = 0; k < starEls.length; k++) starEls[k].classList.toggle('on', k < rate);
+    $('starRating').setAttribute('aria-label', '星评 ' + rate + ' / 3');
+
+    // 目标清单
+    var g = [];
+    var scoreDone = state.score >= state.target;
+    g.push('<li class="goal' + (scoreDone ? ' done' : '') + '">' +
+      '<span class="tick" aria-hidden="true">' + (scoreDone ? '✓' : '○') + '</span>' +
+      '<span class="goal-text">分数达到 <b>' + state.target + '</b></span>' +
+      '<em>' + state.score + ' / ' + state.target + '</em></li>');
+    if (state.collect) {
+      var gem = D.GEMS[state.collect.type];
+      var have = state.collected[state.collect.type];
+      var done = have >= state.collect.need;
+      g.push('<li class="goal' + (done ? ' done' : '') + '">' +
+        '<span class="tick" aria-hidden="true">' + (done ? '✓' : '○') + '</span>' +
+        '<span class="goal-text"><svg class="mini-gem" viewBox="0 0 48 48" aria-hidden="true"><use href="#gem-' + gem.id + '"></use></svg>清掉 <b>' + state.collect.need + '</b> 颗' + gem.name + '</span>' +
+        '<em id="collectCount">' + have + ' / ' + state.collect.need + '</em></li>');
+    }
+    g.push('<li class="star-line"><span>星评门槛</span><em>1★ ' + state.starScores[0] + ' · 2★ ' + state.starScores[1] + ' · 3★ ' + state.starScores[2] + '</em></li>');
+    $('goalList').innerHTML = g.join('');
+  }
+
+  function paintTabs() {
+    D.LEVELS.forEach(function (lv, ix) {
+      var b = $('level-tab-' + ix);
+      var best = sessionBest[ix];
+      var active = ix === state.levelIndex;
+      b.classList.toggle('active', active);
+      b.classList.toggle('cleared', !!best);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      b.querySelector('.tab-meta').textContent = best
+        ? '已通关 ' + starText(best.rating) + ' ' + best.score + ' 分'
+        : (lv.moves + ' 步 · ' + lv.target + ' 分');
+    });
+  }
+
+  function paintAll() { paintBoard(); paintHud(); paintTabs(); }
+
+  function setStatus(text, tone) {
+    statusEl.textContent = text;
+    statusEl.classList.toggle('alert', tone === 'alert');
+    statusEl.classList.toggle('good', tone === 'good');
+  }
+
+  /* ---------- 加载关卡 ---------- */
+  function loadLevel(index) {
+    clearTimers();
+    state = C.createLevelState(D.LEVELS, index);
+    selected = -1;
+    hintMove = null;
+    busy = false;
+    invalidPair = [];
+    viewBoard = state.board.slice();
+    clearingSet = null;
+    rovingIndex = 0;
+    gainPopEl.classList.remove('show');
+    gainPopEl.textContent = '';
+    overlayEl.hidden = true;
+    overlayEl.removeAttribute('data-result');
+    paintAll();
+    setStatus(D.COPY.idle);
+  }
+
+  /* ---------- 得分飘字 ---------- */
+  function popGain(res) {
+    if (isReduced()) return;
+    gainPopEl.textContent = '+' + res.totalGain + (res.chainCount > 1 ? ' · 连锁 ×' + res.chainCount : '');
+    gainPopEl.classList.remove('show');
+    // 强制重排以重启动画
+    void gainPopEl.offsetWidth;
+    gainPopEl.classList.add('show');
+    schedule(function () { gainPopEl.classList.remove('show'); }, GAIN_MS);
+  }
+
+  /* ---------- 一次落子的收尾 ---------- */
+  function moveSummary(res) {
+    var txt = res.chainCount > 1
+      ? '连锁 ×' + res.chainCount + '（' + multText(res.chainCount) + '）！本次消除 ' + res.clearedTotal + ' 格，+' + res.totalGain + ' 分。'
+      : '消除 ' + res.clearedTotal + ' 格，+' + res.totalGain + ' 分。';
+    return txt;
+  }
+
+  function finishMove(res) {
+    clearTimers();
+    busy = false;
+    viewBoard = state.board.slice();
+    clearingSet = null;
+    invalidPair = [];
+    paintAll();
+    popGain(res);
+
+    var msg = moveSummary(res);
+    if (res.reshuffle && res.reshuffle.attempts > 0) msg = D.COPY.reshuffled + ' ' + msg;
+    if (state.status === 'playing' && C.isWin(state)) msg += ' ' + D.COPY.goalMet;
+    setStatus(msg, state.status === 'won' ? 'good' : (C.isWin(state) ? 'good' : ''));
+
+    if (state.status === 'won' || state.status === 'lost') openOverlay();
+  }
+
+  /* ---------- 逐步播放连锁动画 ---------- */
+  function playSteps(steps, k, done) {
+    if (k >= steps.length || k >= MAX_ANIM_STEPS) { done(); return; }
+    var step = steps[k];
+    viewBoard = step.beforeClear;          // 本段消除前的盘面（第 1 段 = 交换后的盘面）
+    clearingSet = new Set(step.cleared);
+    paintBoard();
+    var head = step.chain > 1 ? '连锁 ×' + step.chain + '！' : '';
+    setStatus(head + '消除 ' + step.clearedCount + ' 格，+' + step.gain + ' 分' + (step.chain > 1 ? '（倍率 ' + multText(step.chain) + '）' : ''), step.chain > 1 ? 'good' : '');
+    var next = k + 1;
+    schedule(function () { playSteps(steps, next, done); }, CLEAR_MS);
+  }
+
+  /* ---------- 尝试交换 ---------- */
+  function tryMove(a, b) {
+    var res = C.applyMove(state, a, b);
+    selected = -1;
+    hintMove = null;
+
+    if (!res.ok) {
+      // 换不出三连：core 已把盘面复原（「换回」），这里只做一次抖动提示
+      invalidPair = [a, b];
+      paintAll();
+      setStatus(D.COPY.invalid, 'alert');
+      schedule(function () { invalidPair = []; paintBoard(); }, INVALID_MS);
+      return;
+    }
+
+    if (isReduced() || !res.steps.length) {
+      finishMove(res);
+      return;
+    }
+
+    // 动画路径：锁定输入 → 逐段播放「碎裂 → 下落补位」→ 落到终局
+    busy = true;
+    invalidPair = [];
+    selected = -1;
+    hintMove = null;
+    paintHud();
+    playSteps(res.steps, 0, function () { finishMove(res); });
+  }
+
+  /* ---------- 点击格子 ---------- */
+  function onCellActivate(i) {
+    if (busy || !overlayEl.hidden) return;
+    if (state.status !== 'playing') return;
+    rovingIndex = i;
+    if (invalidPair.length) { invalidPair = []; }
+
+    if (selected < 0) {
+      selected = i; hintMove = null;
+      paintAll();
+      setStatus(D.COPY.selected);
+      return;
+    }
+    if (selected === i) {
+      selected = -1;
+      paintAll();
+      setStatus(D.COPY.idle);
+      return;
+    }
+    if (!C.areAdjacent(selected, i)) {
+      // 点了不相邻的另一块：改选它
+      selected = i; hintMove = null;
+      paintAll();
+      setStatus(D.COPY.selected);
+      return;
+    }
+    tryMove(selected, i);
+  }
+
+  /* ---------- 提示 ---------- */
+  function onHint() {
+    if (busy || state.status !== 'playing' || !overlayEl.hidden) return;
+    var mv = C.hint(state.board);
+    if (!mv) { setStatus(D.COPY.hintNone, 'alert'); return; }
+    hintMove = { a: mv.a, b: mv.b };
+    selected = -1;
+    paintBoard();
+    setStatus('提示：交换第 ' + (C.rowOf(mv.a) + 1) + ' 行第 ' + (C.colOf(mv.a) + 1) + ' 列 ↔ 第 ' + (C.rowOf(mv.b) + 1) + ' 行第 ' + (C.colOf(mv.b) + 1) + ' 列（行、列均从 1 数起）。');
+  }
+
+  /* ---------- 结算弹层 ---------- */
+  function openOverlay() {
+    var s = state;
+    var win = s.status === 'won';
+    var lv = D.LEVELS[s.levelIndex];
+
+    var starsHtml = '';
+    for (var k = 0; k < 3; k++) starsHtml += '<span class="ov-star' + (k < s.rating ? ' on' : '') + '">★</span>';
+    $('ovStars').innerHTML = starsHtml;
+    $('ovTitle').textContent = win ? D.COPY.winTitle : D.COPY.loseTitle;
+
+    var desc;
+    if (win) {
+      desc = '第 ' + lv.id + ' 关「' + lv.name + '」达标：' + s.score + ' 分 / 目标 ' + s.target + ' 分';
+      if (s.collect) desc += '，清掉' + gemName(s.collect.type) + ' ' + s.collected[s.collect.type] + ' / ' + s.collect.need + ' 颗';
+      desc += '。';
+      if (s.rating >= 3) desc += '三星满贯，整面星盘都亮了！';
+      else if (s.rating === 2) desc += '再高 ' + (s.starScores[2] - s.score) + ' 分就是三星。';
+      else desc += '距离二星还差 ' + (s.starScores[1] - s.score) + ' 分。';
+    } else {
+      desc = '第 ' + lv.id + ' 关「' + lv.name + '」未达标：' + s.score + ' 分 / 目标 ' + s.target + ' 分';
+      if (s.collect) desc += '，' + gemName(s.collect.type) + ' ' + s.collected[s.collect.type] + ' / ' + s.collect.need + ' 颗';
+      desc += '。';
+      if (s.score < s.target) desc += '还差 ' + (s.target - s.score) + ' 分，';
+      else desc += '收集目标没完成，';
+      desc += '换个走法再试一次。';
+    }
+    $('ovDesc').textContent = desc;
+    $('ovScore').textContent = String(s.score);
+    $('ovTarget').textContent = String(s.target);
+    $('ovRating').textContent = s.rating > 0 ? starText(s.rating) : '未得星';
+
+    var btnNext = $('btnNext');
+    if (win) {
+      btnNext.hidden = false;
+      btnNext.textContent = s.levelIndex < D.LEVELS.length - 1 ? D.COPY.next + ' →' : D.COPY.replay;
+    } else {
+      btnNext.hidden = true;
+    }
+
+    if (win) {
+      var best = sessionBest[s.levelIndex];
+      if (!best || s.rating > best.rating || (s.rating === best.rating && s.score > best.score)) {
+        sessionBest[s.levelIndex] = { rating: s.rating, score: s.score };
+      }
+      paintTabs();
+    }
+
+    overlayEl.setAttribute('data-result', s.status);
+    overlayEl.hidden = false;
+    try { (win ? btnNext : $('btnAgain')).focus(); } catch (e) { /* 忽略不支持 focus 的环境 */ }
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  boardEl.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest('.cell') : null;
+    if (!t || !boardEl.contains(t)) return;
+    onCellActivate(Number(t.dataset.i));
+  });
+
+  // 棋盘内方向键移动焦点（Enter / 空格 由按钮原生触发 click）
+  boardEl.addEventListener('keydown', function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest('.cell') : null;
+    if (!t) return;
+    var i = Number(t.dataset.i), r = C.rowOf(i), c = C.colOf(i);
+    var handled = true;
+    if (ev.key === 'ArrowLeft') c = Math.max(0, c - 1);
+    else if (ev.key === 'ArrowRight') c = Math.min(SIZE - 1, c + 1);
+    else if (ev.key === 'ArrowUp') r = Math.max(0, r - 1);
+    else if (ev.key === 'ArrowDown') r = Math.min(SIZE - 1, r + 1);
+    else handled = false;
+    if (!handled) return;
+    ev.preventDefault();
+    rovingIndex = r * SIZE + c;
+    for (var k = 0; k < C.CELLS; k++) cells[k].tabIndex = k === rovingIndex ? 0 : -1;
+    try { cells[rovingIndex].focus(); } catch (e) { /* 忽略 */ }
+  });
+
+  $('btnHint').addEventListener('click', onHint);
+  $('btnRestart').addEventListener('click', function () { if (!busy) loadLevel(state.levelIndex); });
+  $('btnNext').addEventListener('click', function () {
+    if (state.status === 'won' && state.levelIndex < D.LEVELS.length - 1) loadLevel(state.levelIndex + 1);
+    else loadLevel(0);
+  });
+  $('btnAgain').addEventListener('click', function () { loadLevel(state.levelIndex); });
+
+  // 全局快捷键：H 提示、R 重开、1/2/3 切关、Esc 取消选中；带修饰键的组合不拦截
+  document.addEventListener('keydown', function (ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'Escape') {
+      if (selected >= 0 && !busy) { selected = -1; paintBoard(); setStatus(D.COPY.idle); }
+      return;
+    }
+    if (!overlayEl.hidden) return;   // 结算弹层打开时只响应弹层内按钮
+    if (ev.key === 'h' || ev.key === 'H') { ev.preventDefault(); onHint(); }
+    else if (ev.key === 'r' || ev.key === 'R') { ev.preventDefault(); if (!busy) loadLevel(state.levelIndex); }
+    else if (ev.key === '1' || ev.key === '2' || ev.key === '3') {
+      var ix = Number(ev.key) - 1;
+      if (ix < D.LEVELS.length) { ev.preventDefault(); if (!busy) loadLevel(ix); }
+    }
+  });
+
+  /* ---------- 启动 ---------- */
+  setupMotion();
+  buildBoardDom();
+  buildLevelTabs();
+  loadLevel(0);
+
+  // 只读调试接口（不提供任何写入入口）
+  window.__lab = {
+    state: function () { return state; },
+    board: function () { return (viewBoard || state.board).slice(); },
+    selected: function () { return selected; },
+    hintMove: function () { return hintMove ? { a: hintMove.a, b: hintMove.b } : null; },
+    busy: function () { return busy; },
+    reduced: isReduced,
+    sessionBest: function () { return JSON.parse(JSON.stringify(sessionBest)); }
+  };
+})();
+</script>
+</body>
+</html>
